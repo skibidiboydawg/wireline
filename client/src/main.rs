@@ -50,6 +50,18 @@ mod single_instance {
         s.encode_utf16().chain(std::iter::once(0)).collect()
     }
 
+    pub fn restore_main_window() {
+        unsafe {
+            let title = wide("Wireline");
+            let hwnd = FindWindowW(std::ptr::null(), title.as_ptr());
+            if !hwnd.is_null() {
+                ShowWindow(hwnd, SW_SHOW);
+                ShowWindow(hwnd, SW_RESTORE);
+                SetForegroundWindow(hwnd);
+            }
+        }
+    }
+
     /// Acquires a per-user Windows named mutex. If Wireline is already running
     /// (even hidden in the system tray), brings its existing window to the front
     /// and returns `None` so this duplicate process exits immediately.
@@ -62,14 +74,8 @@ mod single_instance {
         if unsafe { GetLastError() } == ERROR_ALREADY_EXISTS {
             unsafe {
                 CloseHandle(handle);
-                let title = wide("Wireline");
-                let hwnd = FindWindowW(std::ptr::null(), title.as_ptr());
-                if !hwnd.is_null() {
-                    ShowWindow(hwnd, SW_SHOW);
-                    ShowWindow(hwnd, SW_RESTORE);
-                    SetForegroundWindow(hwnd);
-                }
             }
+            restore_main_window();
             return None;
         }
         Some(InstanceGuard(handle))

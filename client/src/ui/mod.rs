@@ -225,7 +225,7 @@ impl SkyApp {
         theme::apply(&cc.egui_ctx, config.dark_mode, config.font_size);
         let (events_tx, events_rx) = mpsc::channel();
         #[cfg(target_os = "windows")]
-        let (tray, tray_show_id, tray_quit_id) = Self::init_tray();
+        let (tray, tray_show_id, tray_quit_id) = Self::init_tray(&cc.egui_ctx);
         let init_fps = config.screen_fps;
         let init_max_h = config.screen_max_height;
         let mut app = Self {
@@ -424,7 +424,9 @@ impl SkyApp {
     }
 
     #[cfg(target_os = "windows")]
-    fn init_tray() -> (
+    fn init_tray(
+        ctx: &Context,
+    ) -> (
         Option<TrayIcon>,
         Option<tray_icon::menu::MenuId>,
         Option<tray_icon::menu::MenuId>,
@@ -437,6 +439,40 @@ impl SkyApp {
         let _ = menu.append(&quit);
         let show_id = show.id().clone();
         let quit_id = quit.id().clone();
+
+        // Handle tray clicks & Quit directly on the Win32 message thread so they work
+        // instantaneously even when the egui window is hidden and not repainting.
+        let show_id_ev = show_id.clone();
+        let quit_id_ev = quit_id.clone();
+        let ctx_menu = ctx.clone();
+        MenuEvent::set_event_handler(Some(move |event: MenuEvent| {
+            if event.id == quit_id_ev {
+                ctx_menu.send_viewport_cmd(egui::ViewportCommand::Close);
+                ctx_menu.request_repaint();
+                std::thread::spawn(|| {
+                    std::thread::sleep(std::time::Duration::from_millis(120));
+                    std::process::exit(0);
+                });
+            } else if event.id == show_id_ev {
+                crate::single_instance::restore_main_window();
+                ctx_menu.send_viewport_cmd(egui::ViewportCommand::Visible(true));
+                ctx_menu.send_viewport_cmd(egui::ViewportCommand::Focus);
+                ctx_menu.request_repaint();
+            }
+        }));
+        let ctx_tray = ctx.clone();
+        TrayIconEvent::set_event_handler(Some(move |event: TrayIconEvent| {
+            if matches!(
+                event,
+                TrayIconEvent::Click { .. } | TrayIconEvent::DoubleClick { .. }
+            ) {
+                crate::single_instance::restore_main_window();
+                ctx_tray.send_viewport_cmd(egui::ViewportCommand::Visible(true));
+                ctx_tray.send_viewport_cmd(egui::ViewportCommand::Focus);
+                ctx_tray.request_repaint();
+            }
+        }));
+
         let mut builder = TrayIconBuilder::new()
             .with_menu(Box::new(menu))
             .with_tooltip("Wireline");
@@ -457,9 +493,9 @@ impl SkyApp {
                 let i = (y * 32 + x) * 4;
                 let b = x < 2 || x > 29 || y < 2 || y > 29;
                 rgba[i..i + 4].copy_from_slice(if b {
-                    &[0x1E, 0x1F, 0x22, 0xFF]
+                    &[0x11, 0x12, 0x16, 0xFF]
                 } else {
-                    &[0x58, 0x65, 0xF2, 0xFF]
+                    &[0x10, 0xB9, 0x81, 0xFF]
                 });
             }
         }
@@ -1686,7 +1722,9 @@ impl SkyApp {
             if Some(event.id.clone()) == self.tray_quit_id {
                 self.allow_close = true;
                 self._tray = None;
+                self.leave_voice();
                 ctx.send_viewport_cmd(egui::ViewportCommand::Close);
+                std::process::exit(0);
             } else if Some(event.id.clone()) == self.tray_show_id {
                 self.window_visible = true;
                 ctx.send_viewport_cmd(egui::ViewportCommand::Visible(true));
