@@ -1685,6 +1685,7 @@ impl SkyApp {
         while let Ok(event) = MenuEvent::receiver().try_recv() {
             if Some(event.id.clone()) == self.tray_quit_id {
                 self.allow_close = true;
+                self._tray = None;
                 ctx.send_viewport_cmd(egui::ViewportCommand::Close);
             } else if Some(event.id.clone()) == self.tray_show_id {
                 self.window_visible = true;
