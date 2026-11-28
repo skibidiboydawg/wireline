@@ -464,7 +464,14 @@ impl SkyApp {
         TrayIconEvent::set_event_handler(Some(move |event: TrayIconEvent| {
             if matches!(
                 event,
-                TrayIconEvent::Click { .. } | TrayIconEvent::DoubleClick { .. }
+                TrayIconEvent::Click {
+                    button: tray_icon::MouseButton::Left,
+                    button_state: tray_icon::MouseButtonState::Up,
+                    ..
+                } | TrayIconEvent::DoubleClick {
+                    button: tray_icon::MouseButton::Left,
+                    ..
+                }
             ) {
                 crate::single_instance::restore_main_window();
                 ctx_tray.send_viewport_cmd(egui::ViewportCommand::Visible(true));
@@ -1711,7 +1718,14 @@ impl SkyApp {
         while let Ok(event) = TrayIconEvent::receiver().try_recv() {
             if matches!(
                 event,
-                TrayIconEvent::Click { .. } | TrayIconEvent::DoubleClick { .. }
+                TrayIconEvent::Click {
+                    button: tray_icon::MouseButton::Left,
+                    button_state: tray_icon::MouseButtonState::Up,
+                    ..
+                } | TrayIconEvent::DoubleClick {
+                    button: tray_icon::MouseButton::Left,
+                    ..
+                }
             ) {
                 self.window_visible = true;
                 ctx.send_viewport_cmd(egui::ViewportCommand::Visible(true));
