@@ -16,7 +16,6 @@ pub enum UiEvent {
         channel: ChannelInfo,
         start_call: bool,
     },
-    #[allow(dead_code)]
     GroupCreated(ChannelInfo),
     Messages {
         channel_id: i64,

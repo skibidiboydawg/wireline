@@ -72,20 +72,26 @@ impl SkyApp {
                 FontId::new(10.0, theme::semibold_family()),
                 Color32::WHITE,
             );
-            let owner_label = if self.sharing
-                && self.screen_owner == self.me.as_ref().map(|m| m.user_id)
-            {
+            let me_id = self.me.as_ref().map(|m| m.user_id);
+            let owner_label = if self.screen_owner == me_id && me_id.is_some() {
                 format!(
-                    "{}p · {} FPS",
-                    self.config.screen_max_height, self.config.screen_fps
+                    "Your screen · {}x{} · {} FPS",
+                    self.screen_size.0, self.screen_size.1, self.config.screen_fps
                 )
+            } else if let Some(sv) = self.screen_owner.and_then(|id| self.streams.get(&id)) {
+                format!("{}'s screen · {}x{}", sv.username, sv.size.0, sv.size.1)
             } else {
                 format!("{}x{}", self.screen_size.0, self.screen_size.1)
+            };
+            let multi_suffix = if self.streams.len() > 1 {
+                format!(" · {} streams", self.streams.len())
+            } else {
+                String::new()
             };
             painter.text(
                 live_r.right_center() + egui::vec2(8.0, 0.0),
                 Align2::LEFT_CENTER,
-                owner_label,
+                format!("{owner_label}{multi_suffix}"),
                 FontId::proportional(11.5),
                 Color32::from_rgb(0xA6, 0xB0, 0xC6),
             );
@@ -329,12 +335,22 @@ impl SkyApp {
             shown.push((pt.username.clone(), hash, pt.user_id, pt.speaking, pt.muted));
         }
 
-        // Main stage content: Expanded Stream (+ compact caller chips) OR Participant Cards (+ clickable Mini PiP stream!)
+        // Main stage content: Expanded Stream (+ other-stream thumbnails + compact caller chips) OR Participant Cards (+ clickable Mini PiP stream!)
+        let mut switch_focus_to: Option<i64> = None;
         if let (Some(texture), false) = (self.screen_texture.clone(), self.stream_minimized) {
             let (sw, sh) = self.screen_size;
             if sw > 0 && sh > 0 {
+                let me_id = self.me.as_ref().map(|m| m.user_id).unwrap_or(-1);
+                let mut other_streams: Vec<(i64, egui::TextureHandle, String)> = self
+                    .streams
+                    .iter()
+                    .filter(|(&uid, _)| Some(uid) != self.screen_owner)
+                    .map(|(&uid, sv)| (uid, sv.texture.clone(), sv.username.clone()))
+                    .collect();
+                other_streams.sort_by_key(|(uid, _, _)| *uid);
+
                 let pad_top = 56.0;
-                let pad_bottom = 96.0; // Room for compact participant strip + circular controls
+                let pad_bottom = if other_streams.is_empty() { 96.0 } else { 172.0 };
                 let avail_w = (stage_rect.width() - 32.0).max(80.0);
                 let avail_h = (stage_rect.height() - pad_top - pad_bottom).max(60.0);
                 let aspect = sw as f32 / sh as f32;
@@ -354,6 +370,74 @@ impl SkyApp {
                     Rect::from_min_max(egui::pos2(0.0, 0.0), egui::pos2(1.0, 1.0)),
                     Color32::WHITE,
                 );
+
+                // Clickable thumbnails for all other active streams (so multiple simultaneous streams never fight!)
+                if !other_streams.is_empty() {
+                    let tw = 116.0;
+                    let th = 64.0;
+                    let tgap = 8.0;
+                    let n_t = other_streams.len();
+                    let total_tw = n_t as f32 * tw + (n_t.saturating_sub(1) as f32) * tgap;
+                    let mut tx = stage_rect.center().x - total_tw * 0.5;
+                    let ty = stage_rect.bottom() - 154.0;
+                    for (sid, stex, sname) in other_streams {
+                        let tr = Rect::from_min_size(egui::pos2(tx, ty), egui::vec2(tw, th));
+                        let tresp = ui.interact(
+                            tr,
+                            ui.id().with(("stream_thumb_switch", sid)),
+                            Sense::click(),
+                        );
+                        painter.rect_filled(tr, 6.0, Color32::BLACK);
+                        painter.image(
+                            stex.id(),
+                            tr,
+                            Rect::from_min_max(egui::pos2(0.0, 0.0), egui::pos2(1.0, 1.0)),
+                            Color32::WHITE,
+                        );
+                        painter.rect_stroke(
+                            tr,
+                            6.0,
+                            Stroke::new(
+                                1.5_f32,
+                                if tresp.hovered() {
+                                    p.accent
+                                } else {
+                                    Color32::from_white_alpha(45)
+                                },
+                            ),
+                            egui::StrokeKind::Inside,
+                        );
+                        let lp = Rect::from_min_size(tr.min + egui::vec2(4.0, 4.0), egui::vec2(30.0, 13.0));
+                        painter.rect_filled(lp, 4.0, p.danger);
+                        painter.text(
+                            lp.center(),
+                            Align2::CENTER_CENTER,
+                            "LIVE",
+                            FontId::new(8.0, theme::semibold_family()),
+                            Color32::WHITE,
+                        );
+                        let label = if sid == me_id { "You".to_string() } else { sname };
+                        painter.rect_filled(
+                            Rect::from_min_max(
+                                egui::pos2(tr.left(), tr.bottom() - 16.0),
+                                tr.right_bottom(),
+                            ),
+                            0.0,
+                            Color32::from_black_alpha(170),
+                        );
+                        painter.text(
+                            egui::pos2(tr.left() + 5.0, tr.bottom() - 8.0),
+                            Align2::LEFT_CENTER,
+                            label,
+                            FontId::new(10.0, theme::semibold_family()),
+                            Color32::WHITE,
+                        );
+                        if tresp.on_hover_text("Click to focus this stream").clicked() {
+                            switch_focus_to = Some(sid);
+                        }
+                        tx += tw + tgap;
+                    }
+                }
 
                 // Compact call-users chip strip right below the stream so you always see who's in the call!
                 let strip_y = stage_rect.bottom() - 72.0;
@@ -542,6 +626,12 @@ impl SkyApp {
                     }
                 }
             }
+        }
+
+        if let Some(sid) = switch_focus_to {
+            self.focused_stream = Some(sid);
+            self.sync_focused_stream();
+            self.play_sound(SoundEffect::UiClick);
         }
 
         // Bottom floating circular controls: Share Screen (inside call!), Mute, Deafen, End

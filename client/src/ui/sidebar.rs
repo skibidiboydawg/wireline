@@ -130,16 +130,16 @@ impl SkyApp {
                                     c_fg,
                                 );
                                 if chats_resp.clicked() && on_people {
-                                    if let Some(first_dm) = self
+                                    if let Some(first_ch) = self
                                         .channels
                                         .iter()
                                         .find(|c| {
-                                            c.kind == "dm"
+                                            (c.kind == "dm" || c.kind == "group")
                                                 && !self.config.closed_dms.contains(&c.id)
                                         })
                                         .map(|c| c.id)
                                     {
-                                        self.select_channel(first_dm);
+                                        self.select_channel(first_ch);
                                     }
                                 }
 
@@ -259,27 +259,78 @@ impl SkyApp {
                                                     p.text_muted
                                                 },
                                             );
-                                            if presp.on_hover_text("Start a new chat").clicked() {
-                                                self.selected_channel = None;
-                                                self.friends_tab = FriendsTab::All;
+                                            if presp
+                                                .on_hover_text("New Group Chat or Direct Message")
+                                                .clicked()
+                                            {
+                                                self.show_new_chat_menu = !self.show_new_chat_menu;
                                                 self.play_sound(SoundEffect::UiClick);
                                             }
                                         },
                                     );
                                 });
+                                if self.show_new_chat_menu {
+                                    ui.add_space(4.0);
+                                    egui::Frame::new()
+                                        .fill(p.floating)
+                                        .stroke(p.border_stroke())
+                                        .corner_radius(8.0)
+                                        .inner_margin(egui::Margin::same(5))
+                                        .show(ui, |ui| {
+                                            ui.set_width(ui.available_width());
+                                            if ui
+                                                .add(
+                                                    egui::Button::new(
+                                                        theme::semibold("+ New Group Chat", 12.5)
+                                                            .color(p.accent),
+                                                    )
+                                                    .fill(p.accent_soft)
+                                                    .corner_radius(6.0)
+                                                    .min_size(egui::vec2(ui.available_width(), 28.0)),
+                                                )
+                                                .clicked()
+                                            {
+                                                self.show_new_chat_menu = false;
+                                                self.show_create_group_modal = true;
+                                                self.new_group_name.clear();
+                                                self.new_group_members.clear();
+                                                self.group_modal_error.clear();
+                                                self.play_sound(SoundEffect::UiClick);
+                                            }
+                                            ui.add_space(4.0);
+                                            if ui
+                                                .add(
+                                                    egui::Button::new(
+                                                        theme::semibold("New Direct Message", 12.5)
+                                                            .color(p.text_primary),
+                                                    )
+                                                    .fill(p.surface)
+                                                    .corner_radius(6.0)
+                                                    .min_size(egui::vec2(ui.available_width(), 28.0)),
+                                                )
+                                                .clicked()
+                                            {
+                                                self.show_new_chat_menu = false;
+                                                self.selected_channel = None;
+                                                self.friends_tab = FriendsTab::All;
+                                                self.play_sound(SoundEffect::UiClick);
+                                            }
+                                        });
+                                }
                                 ui.add_space(6.0);
 
-                                // 4. Spacious 54px Conversation Cards
+                                // 4. Conversations (DMs + Group Chats sorted by latest activity)
                                 let search = self.chat_search.trim().to_ascii_lowercase();
-                                let mut dms: Vec<ChannelInfo> = self
+                                let mut convos: Vec<ChannelInfo> = self
                                     .channels
                                     .iter()
                                     .filter(|c| {
-                                        c.kind == "dm" && !self.config.closed_dms.contains(&c.id)
+                                        (c.kind == "dm" || c.kind == "group")
+                                            && !self.config.closed_dms.contains(&c.id)
                                     })
                                     .cloned()
                                     .collect();
-                                dms.sort_by(|a, b| {
+                                convos.sort_by(|a, b| {
                                     let ta = self
                                         .last_messages
                                         .get(&a.id)
@@ -296,7 +347,7 @@ impl SkyApp {
                                 egui::ScrollArea::vertical()
                                     .auto_shrink([false, false])
                                     .show(ui, |ui| {
-                                        let visible_dms: Vec<ChannelInfo> = dms
+                                        let visible_dms: Vec<ChannelInfo> = convos
                                             .into_iter()
                                             .filter(|ch| {
                                                 search.is_empty()
@@ -542,9 +593,10 @@ impl SkyApp {
         };
 
         let last_info = self.last_messages.get(&ch.id).cloned();
+        let is_group = ch.kind == "group";
         let tx = ar.right() + 11.0;
-        let name_y = if last_info.is_some() {
-            rect.top() + 10.0
+        let name_y = if last_info.is_some() || is_group {
+            rect.top() + 8.0
         } else {
             rect.center().y - 9.0
         };
@@ -577,10 +629,10 @@ impl SkyApp {
                 day
             };
             ui.painter().text(
-                egui::pos2(rect.right() - 10.0, rect.top() + 12.0),
+                egui::pos2(rect.right() - 10.0, rect.top() + 10.0),
                 Align2::RIGHT_TOP,
                 ts_str,
-                FontId::proportional(11.5),
+                FontId::monospace(11.0),
                 p.text_muted,
             );
             let clipped: String = if preview_clean.chars().count() > 22 {
@@ -589,7 +641,7 @@ impl SkyApp {
                 preview_clean
             };
             ui.painter().text(
-                egui::pos2(tx, rect.top() + 31.0),
+                egui::pos2(tx, rect.top() + 28.0),
                 Align2::LEFT_TOP,
                 clipped,
                 FontId::proportional(12.5),
@@ -598,6 +650,15 @@ impl SkyApp {
                 } else {
                     p.text_muted
                 },
+            );
+        } else if is_group {
+            let mc = ch.members.len().max(1);
+            ui.painter().text(
+                egui::pos2(tx, rect.top() + 28.0),
+                Align2::LEFT_TOP,
+                format!("{mc} member{}", if mc == 1 { "" } else { "s" }),
+                FontId::proportional(12.0),
+                p.text_muted,
             );
         }
 
@@ -874,6 +935,29 @@ impl SkyApp {
         presence: PresenceStatus,
         ring_bg: Color32,
     ) {
+        if channel.kind == "group" {
+            ui.painter()
+                .rect_filled(rect, 8.0, avatar_color(&channel.name, false));
+            let words: Vec<&str> = channel.name.split_whitespace().collect();
+            let initials: String = if words.len() >= 2 {
+                format!(
+                    "{}{}",
+                    words[0].chars().next().unwrap_or('G'),
+                    words[1].chars().next().unwrap_or('C')
+                )
+                .to_ascii_uppercase()
+            } else {
+                channel.name.chars().take(2).collect::<String>().to_ascii_uppercase()
+            };
+            ui.painter().text(
+                rect.center(),
+                Align2::CENTER_CENTER,
+                if initials.is_empty() { "GC".into() } else { initials },
+                FontId::new((rect.width() * 0.36).max(12.0), theme::semibold_family()),
+                Color32::WHITE,
+            );
+            return;
+        }
         let peer = channel.peer_user_id.unwrap_or(-1);
         let hash = self
             .friends

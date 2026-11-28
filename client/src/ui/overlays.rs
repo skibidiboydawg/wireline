@@ -1638,4 +1638,371 @@ impl SkyApp {
         });
         self.play_sound(SoundEffect::UiClick);
     }
+
+    /// Create Group Chat & Add Group Member modals (Crisp Studio style).
+    pub(crate) fn ui_group_modals(&mut self, ctx: &Context) {
+        let p = theme::of(ctx);
+
+        if self.show_create_group_modal {
+            if ctx.input(|i| i.key_pressed(egui::Key::Escape)) {
+                self.show_create_group_modal = false;
+                return;
+            }
+            let screen = ctx.screen_rect();
+            egui::Area::new(egui::Id::new("create_group_backdrop"))
+                .order(egui::Order::Foreground)
+                .fixed_pos(screen.min)
+                .show(ctx, |ui| {
+                    let (_, resp) = ui.allocate_exact_size(screen.size(), Sense::click());
+                    ui.painter()
+                        .rect_filled(screen, 0.0, Color32::from_black_alpha(150));
+                    if resp.clicked() {
+                        self.show_create_group_modal = false;
+                    }
+                });
+
+            let mut do_create = false;
+            let mut do_close = false;
+            egui::Area::new(egui::Id::new("create_group_modal"))
+                .order(egui::Order::Tooltip)
+                .anchor(Align2::CENTER_CENTER, egui::vec2(0.0, 0.0))
+                .show(ctx, |ui| {
+                    egui::Frame::new()
+                        .fill(p.canvas)
+                        .stroke(p.border_stroke())
+                        .corner_radius(12.0)
+                        .shadow(p.shadow())
+                        .inner_margin(egui::Margin::same(20))
+                        .show(ui, |ui| {
+                            ui.set_width(400.0);
+                            ui.horizontal(|ui| {
+                                ui.label(
+                                    theme::semibold("Create Group Chat", 17.5).color(p.text_primary),
+                                );
+                                ui.with_layout(
+                                    egui::Layout::right_to_left(egui::Align::Center),
+                                    |ui| {
+                                        let (xr, xresp) = ui.allocate_exact_size(
+                                            egui::vec2(26.0, 26.0),
+                                            Sense::click(),
+                                        );
+                                        if xresp.hovered() {
+                                            ui.painter().rect_filled(xr, 6.0, p.hover);
+                                        }
+                                        icons::paint_x(
+                                            ui.painter(),
+                                            xr.center(),
+                                            13.0,
+                                            p.text_secondary,
+                                        );
+                                        if xresp.clicked() {
+                                            do_close = true;
+                                        }
+                                    },
+                                );
+                            });
+                            ui.label(
+                                RichText::new("Pick friends for text, voice & multi-stream calls.")
+                                    .size(12.5)
+                                    .color(p.text_muted),
+                            );
+                            ui.add_space(12.0);
+                            ui.label(theme::semibold("GROUP NAME", 10.5).color(p.text_muted));
+                            ui.add_space(4.0);
+                            egui::Frame::new()
+                                .fill(p.input_bg)
+                                .stroke(p.border_stroke())
+                                .corner_radius(8.0)
+                                .inner_margin(egui::Margin::symmetric(10, 7))
+                                .show(ui, |ui| {
+                                    ui.add(
+                                        egui::TextEdit::singleline(&mut self.new_group_name)
+                                            .frame(false)
+                                            .desired_width(ui.available_width())
+                                            .hint_text("e.g. Squad, Late Night VC..."),
+                                    );
+                                });
+                            ui.add_space(12.0);
+                            ui.label(
+                                theme::semibold(
+                                    format!(
+                                        "ADD FRIENDS ({} SELECTED)",
+                                        self.new_group_members.len()
+                                    ),
+                                    10.5,
+                                )
+                                .color(p.text_muted),
+                            );
+                            ui.add_space(4.0);
+
+                            let accepted: Vec<_> = self
+                                .friends
+                                .iter()
+                                .filter(|f| {
+                                    f.status == FriendshipStatus::Accepted
+                                        || f.direction == "mutual"
+                                })
+                                .cloned()
+                                .collect();
+                            egui::Frame::new()
+                                .fill(p.sidebar)
+                                .stroke(p.hairline_stroke())
+                                .corner_radius(8.0)
+                                .inner_margin(egui::Margin::same(6))
+                                .show(ui, |ui| {
+                                    egui::ScrollArea::vertical()
+                                        .max_height(220.0)
+                                        .show(ui, |ui| {
+                                            if accepted.is_empty() {
+                                                ui.label(
+                                                    RichText::new("Add friends first to create a group.")
+                                                        .size(13.0)
+                                                        .color(p.text_muted),
+                                                );
+                                            }
+                                            for f in &accepted {
+                                                let selected =
+                                                    self.new_group_members.contains(&f.user_id);
+                                                let (r, resp) = ui.allocate_exact_size(
+                                                    egui::vec2(ui.available_width(), 36.0),
+                                                    Sense::click(),
+                                                );
+                                                if selected {
+                                                    ui.painter().rect_filled(r, 7.0, p.accent_soft);
+                                                } else if resp.hovered() {
+                                                    ui.painter().rect_filled(r, 7.0, p.hover);
+                                                }
+                                                let av_c = r.left_center() + egui::vec2(18.0, 0.0);
+                                                ui.painter().circle_filled(
+                                                    av_c,
+                                                    12.0,
+                                                    avatar_color(&f.username, false),
+                                                );
+                                                let init = f
+                                                    .username
+                                                    .chars()
+                                                    .next()
+                                                    .unwrap_or('?')
+                                                    .to_ascii_uppercase()
+                                                    .to_string();
+                                                ui.painter().text(
+                                                    av_c,
+                                                    Align2::CENTER_CENTER,
+                                                    init,
+                                                    FontId::new(11.0, theme::semibold_family()),
+                                                    Color32::WHITE,
+                                                );
+                                                ui.painter().text(
+                                                    r.left_center() + egui::vec2(38.0, 0.0),
+                                                    Align2::LEFT_CENTER,
+                                                    &f.username,
+                                                    FontId::new(13.5, theme::semibold_family()),
+                                                    p.text_primary,
+                                                );
+                                                let chk = Rect::from_center_size(
+                                                    r.right_center() - egui::vec2(18.0, 0.0),
+                                                    egui::vec2(18.0, 18.0),
+                                                );
+                                                ui.painter().rect_filled(
+                                                    chk,
+                                                    4.0,
+                                                    if selected { p.accent } else { p.surface },
+                                                );
+                                                if selected {
+                                                    icons::paint_check(
+                                                        ui.painter(),
+                                                        chk.center(),
+                                                        11.0,
+                                                        Color32::WHITE,
+                                                    );
+                                                } else {
+                                                    ui.painter().rect_stroke(
+                                                        chk,
+                                                        4.0,
+                                                        p.border_stroke(),
+                                                        egui::StrokeKind::Inside,
+                                                    );
+                                                }
+                                                if resp.clicked() {
+                                                    if selected {
+                                                        self.new_group_members.remove(&f.user_id);
+                                                    } else {
+                                                        self.new_group_members.insert(f.user_id);
+                                                    }
+                                                    self.play_sound(SoundEffect::UiClick);
+                                                }
+                                            }
+                                        });
+                                });
+
+                            if !self.group_modal_error.is_empty() {
+                                ui.add_space(6.0);
+                                ui.label(
+                                    RichText::new(&self.group_modal_error)
+                                        .size(12.5)
+                                        .color(p.danger),
+                                );
+                            }
+
+                            ui.add_space(14.0);
+                            let can_create = !self.group_busy
+                                && self.new_group_name.trim().len() >= 2
+                                && !self.new_group_members.is_empty();
+                            ui.with_layout(
+                                egui::Layout::right_to_left(egui::Align::Center),
+                                |ui| {
+                                    let label = if self.group_busy {
+                                        "Creating..."
+                                    } else {
+                                        "Create Group"
+                                    };
+                                    if ui
+                                        .add_enabled(
+                                            can_create,
+                                            egui::Button::new(
+                                                theme::semibold(label, 13.0).color(Color32::WHITE),
+                                            )
+                                            .fill(p.accent)
+                                            .corner_radius(7.0)
+                                            .min_size(egui::vec2(110.0, 32.0)),
+                                        )
+                                        .clicked()
+                                    {
+                                        do_create = true;
+                                    }
+                                    if ui
+                                        .add(
+                                            egui::Button::new(
+                                                theme::semibold("Cancel", 13.0)
+                                                    .color(p.text_primary),
+                                            )
+                                            .fill(p.surface)
+                                            .corner_radius(7.0)
+                                            .min_size(egui::vec2(76.0, 32.0)),
+                                        )
+                                        .clicked()
+                                    {
+                                        do_close = true;
+                                    }
+                                },
+                            );
+                        });
+                });
+            if do_create {
+                self.submit_create_group();
+            }
+            if do_close {
+                self.show_create_group_modal = false;
+            }
+        }
+
+        if self.show_add_member_modal {
+            let Some(ch) = self.current_channel().cloned() else {
+                self.show_add_member_modal = false;
+                return;
+            };
+            if ch.kind != "group" || ctx.input(|i| i.key_pressed(egui::Key::Escape)) {
+                self.show_add_member_modal = false;
+                return;
+            }
+            let screen = ctx.screen_rect();
+            egui::Area::new(egui::Id::new("add_member_backdrop"))
+                .order(egui::Order::Foreground)
+                .fixed_pos(screen.min)
+                .show(ctx, |ui| {
+                    let (_, resp) = ui.allocate_exact_size(screen.size(), Sense::click());
+                    ui.painter()
+                        .rect_filled(screen, 0.0, Color32::from_black_alpha(150));
+                    if resp.clicked() {
+                        self.show_add_member_modal = false;
+                    }
+                });
+
+            let existing: std::collections::HashSet<i64> =
+                ch.members.iter().map(|m| m.user_id).collect();
+            let candidates: Vec<_> = self
+                .friends
+                .iter()
+                .filter(|f| {
+                    (f.status == FriendshipStatus::Accepted || f.direction == "mutual")
+                        && !existing.contains(&f.user_id)
+                })
+                .cloned()
+                .collect();
+            let mut add_uid: Option<i64> = None;
+            let mut close_add = false;
+            egui::Area::new(egui::Id::new("add_member_modal"))
+                .order(egui::Order::Tooltip)
+                .anchor(Align2::CENTER_CENTER, egui::vec2(0.0, 0.0))
+                .show(ctx, |ui| {
+                    egui::Frame::new()
+                        .fill(p.canvas)
+                        .stroke(p.border_stroke())
+                        .corner_radius(12.0)
+                        .shadow(p.shadow())
+                        .inner_margin(egui::Margin::same(18))
+                        .show(ui, |ui| {
+                            ui.set_width(360.0);
+                            ui.horizontal(|ui| {
+                                ui.label(
+                                    theme::semibold(format!("Add to {}", ch.name), 16.5)
+                                        .color(p.text_primary),
+                                );
+                                ui.with_layout(
+                                    egui::Layout::right_to_left(egui::Align::Center),
+                                    |ui| {
+                                        if ui.button("✕").clicked() {
+                                            close_add = true;
+                                        }
+                                    },
+                                );
+                            });
+                            ui.add_space(10.0);
+                            if candidates.is_empty() {
+                                ui.label(
+                                    RichText::new("All of your friends are already in this group.")
+                                        .size(13.0)
+                                        .color(p.text_muted),
+                                );
+                            } else {
+                                for f in &candidates {
+                                    ui.horizontal(|ui| {
+                                        ui.label(
+                                            theme::semibold(&f.username, 14.0)
+                                                .color(p.text_primary),
+                                        );
+                                        ui.with_layout(
+                                            egui::Layout::right_to_left(egui::Align::Center),
+                                            |ui| {
+                                                if ui
+                                                    .add(
+                                                        egui::Button::new(
+                                                            theme::semibold("Add", 12.0)
+                                                                .color(Color32::WHITE),
+                                                        )
+                                                        .fill(p.accent)
+                                                        .corner_radius(6.0),
+                                                    )
+                                                    .clicked()
+                                                {
+                                                    add_uid = Some(f.user_id);
+                                                }
+                                            },
+                                        );
+                                    });
+                                    ui.add_space(4.0);
+                                }
+                            }
+                        });
+                });
+            if let Some(uid) = add_uid {
+                self.submit_add_group_member(ch.id, uid);
+                self.show_add_member_modal = false;
+                self.play_sound(SoundEffect::UiClick);
+            }
+            if close_add {
+                self.show_add_member_modal = false;
+            }
+        }
+    }
 }

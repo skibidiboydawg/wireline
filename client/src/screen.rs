@@ -54,15 +54,21 @@ impl ScreenShare {
     ) -> Self {
         let stop = Arc::new(AtomicBool::new(false));
         let slot = Arc::new((Mutex::new(EncodeSlot::default()), Condvar::new()));
+        let adaptive_h = Arc::new(AtomicU32::new(max_height.load(Ordering::Relaxed)));
 
-        // Thread 2: Dedicated 4:2:0 JPEG encoder + adaptive quality WebSocket sender.
+        // Thread 2: Dedicated 4:2:0 JPEG encoder + adaptive quality & resolution sender.
         // Always encodes the freshest frame from the 1-slot handoff (zero queue lag).
         let enc_stop = Arc::clone(&stop);
         let enc_slot = Arc::clone(&slot);
+        let enc_adapt_h = Arc::clone(&adaptive_h);
+        let enc_user_h = Arc::clone(&max_height);
         let enc_room = room.clone();
         let encode_thread = thread::spawn(move || {
             let mut jpeg_buf: Vec<u8> = Vec::with_capacity(96 * 1024);
             let mut quality_offset: i32 = 0;
+            let mut win_total: u32 = 0;
+            let mut win_dropped: u32 = 0;
+            let mut clean_streak: u32 = 0;
 
             loop {
                 let job = {
@@ -85,10 +91,21 @@ impl ScreenShare {
 
                 let Some(mut job) = job else { continue };
 
-                // If the outbound WebSocket frame queue is saturated, skip encoding this frame
-                // and nudge quality down slightly so subsequent frames fly through faster.
+                // If the outbound WebSocket frame queue is saturated, skip encoding this frame,
+                // lower quality, and step adaptive resolution down so motion stays smooth at 60 FPS.
                 if frames.capacity() == 0 {
-                    quality_offset = (quality_offset - 4).max(-22);
+                    quality_offset = (quality_offset - 4).max(-18);
+                    win_total += 1;
+                    win_dropped += 1;
+                    clean_streak = 0;
+                    if win_total >= 20 {
+                        let cur = enc_adapt_h.load(Ordering::Relaxed);
+                        let user_h = enc_user_h.load(Ordering::Relaxed);
+                        let next = step_adaptive_height(cur, user_h, win_dropped, win_total, clean_streak);
+                        enc_adapt_h.store(next, Ordering::Relaxed);
+                        win_total = 0;
+                        win_dropped = 0;
+                    }
                     let (lock, _) = &*enc_slot;
                     if let Ok(mut guard) = lock.lock() {
                         guard.recycle = Some(job.rgb);
@@ -97,7 +114,7 @@ impl ScreenShare {
                 }
 
                 let base_q = base_jpeg_quality(job.target_fps, job.target_h);
-                let quality = (base_q as i32 + quality_offset).clamp(28, 82) as u8;
+                let quality = (base_q as i32 + quality_offset).clamp(26, 82) as u8;
 
                 jpeg_buf.clear();
                 let encoded_ok = encode_rgb_jpeg_420(&job.rgb, job.width, job.height, quality, &mut jpeg_buf);
@@ -113,6 +130,7 @@ impl ScreenShare {
 
                 if encoded_ok && !jpeg_buf.is_empty() {
                     let jpeg_b64 = base64::engine::general_purpose::STANDARD.encode(&jpeg_buf);
+                    win_total += 1;
                     match frames.try_send(WsClientMsg::ScreenFrame {
                         room: enc_room.clone(),
                         width: job.width,
@@ -120,14 +138,27 @@ impl ScreenShare {
                         jpeg_b64,
                     }) {
                         Ok(()) => {
-                            // Gently recover visual quality whenever the network keeps up.
+                            clean_streak = clean_streak.saturating_add(1);
                             if quality_offset < 0 {
                                 quality_offset = (quality_offset + 1).min(0);
                             }
                         }
                         Err(_) => {
-                            quality_offset = (quality_offset - 4).max(-22);
+                            win_dropped += 1;
+                            clean_streak = 0;
+                            quality_offset = (quality_offset - 4).max(-18);
                         }
+                    }
+                    if win_total >= 20 {
+                        let cur = enc_adapt_h.load(Ordering::Relaxed);
+                        let user_h = enc_user_h.load(Ordering::Relaxed);
+                        let next = step_adaptive_height(cur, user_h, win_dropped, win_total, clean_streak);
+                        if next != cur {
+                            enc_adapt_h.store(next, Ordering::Relaxed);
+                            clean_streak = 0;
+                        }
+                        win_total = 0;
+                        win_dropped = 0;
                     }
                 }
             }
@@ -136,6 +167,7 @@ impl ScreenShare {
         // Thread 1: High-speed hardware capture + cursor compositing + local preview.
         let cap_stop = Arc::clone(&stop);
         let cap_slot = Arc::clone(&slot);
+        let cap_adapt_h = Arc::clone(&adaptive_h);
         let capture_thread = thread::spawn(move || {
             #[cfg(target_os = "windows")]
             let _timer_guard = win_capture::TimerPeriodGuard::new(1);
@@ -152,6 +184,7 @@ impl ScreenShare {
             let mut last_cursor_sig: (usize, i32, i32) = (0, i32::MIN, i32::MIN);
             let mut last_dims: (u32, u32) = (0, 0);
             let mut rgb_scratch: Vec<u8> = Vec::new();
+            let mut last_user_h: u32 = max_height.load(Ordering::Relaxed);
 
             while !cap_stop.load(Ordering::Acquire) {
                 let target_fps = match fps.load(Ordering::Relaxed) {
@@ -159,11 +192,16 @@ impl ScreenShare {
                     60 => 60u32,
                     _ => 30u32,
                 };
-                let target_h = match max_height.load(Ordering::Relaxed) {
+                let user_h = match max_height.load(Ordering::Relaxed) {
                     480 => 480u32,
                     720 => 720u32,
                     _ => 1080u32,
                 };
+                if user_h != last_user_h {
+                    last_user_h = user_h;
+                    cap_adapt_h.store(user_h, Ordering::Relaxed);
+                }
+                let target_h = user_h.min(cap_adapt_h.load(Ordering::Relaxed).max(480));
                 let target_w = ((target_h * 16) / 9).min(1920);
                 let interval = Duration::from_micros(1_000_000 / u64::from(target_fps));
 
@@ -295,17 +333,44 @@ impl ScreenShare {
     }
 }
 
+fn step_adaptive_height(
+    current_h: u32,
+    user_max_h: u32,
+    dropped: u32,
+    total: u32,
+    clean_streak: u32,
+) -> u32 {
+    const STEPS: [u32; 4] = [1080, 900, 720, 540];
+    let clamped = current_h.min(user_max_h);
+    let idx = STEPS.iter().position(|&h| h <= clamped).unwrap_or(STEPS.len() - 1);
+    if total > 0 && dropped * 4 >= total {
+        // >= 25% dropped frames -> step down one resolution tier to keep FPS smooth.
+        STEPS[(idx + 1).min(STEPS.len() - 1)].min(user_max_h)
+    } else if dropped == 0 && clean_streak >= 80 && idx > 0 {
+        let up = STEPS[idx - 1];
+        if up <= user_max_h {
+            up
+        } else {
+            clamped
+        }
+    } else {
+        clamped
+    }
+}
+
 fn base_jpeg_quality(fps: u32, height: u32) -> u8 {
     match (fps, height) {
-        (60, 1080) => 42,
-        (60, 720) => 50,
-        (60, _) => 58,
-        (30, 1080) => 52,
-        (30, 720) => 60,
-        (30, _) => 66,
-        (_, 1080) => 62,
-        (_, 720) => 70,
-        _ => 76,
+        (60, 1080) => 36,
+        (60, 900) => 40,
+        (60, 720) => 46,
+        (60, _) => 54,
+        (30, 1080) => 48,
+        (30, 900) => 54,
+        (30, 720) => 58,
+        (30, _) => 64,
+        (_, 1080) => 60,
+        (_, 720) => 68,
+        _ => 74,
     }
 }
 
@@ -1246,5 +1311,15 @@ mod tests {
         assert_eq!(fit(2560, 1440, 1920, 1080), (1920, 1080));
         assert_eq!(fit(1920, 1080, 1280, 720), (1280, 720));
         assert_eq!(fit(1920, 1080, 1920, 1080), (1920, 1080));
+    }
+
+    #[test]
+    fn adaptive_height_steps_down_and_recovers() {
+        assert_eq!(step_adaptive_height(1080, 1080, 8, 20, 0), 900);
+        assert_eq!(step_adaptive_height(900, 1080, 6, 20, 0), 720);
+        assert_eq!(step_adaptive_height(720, 1080, 6, 20, 0), 540);
+        assert_eq!(step_adaptive_height(540, 1080, 10, 20, 0), 540);
+        assert_eq!(step_adaptive_height(720, 1080, 0, 20, 90), 900);
+        assert_eq!(step_adaptive_height(720, 720, 0, 20, 90), 720);
     }
 }

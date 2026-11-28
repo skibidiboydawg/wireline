@@ -556,6 +556,78 @@ button { cursor: pointer; border: none; background: transparent; }
   box-shadow: var(--shadow); padding: 12px 12px 8px; cursor: pointer; overflow: hidden;
 }
 
+/* Group chats */
+.group-av {
+  border-radius: 9px; display: flex; align-items: center; justify-content: center; color: #fff;
+  font-weight: 700; flex-shrink: 0; user-select: none; letter-spacing: 0.02em;
+  box-shadow: inset 0 0 0 1px rgba(255,255,255,0.12);
+}
+.new-menu { position: absolute; right: 0; top: 30px; width: 210px; padding: 6px; z-index: 46; }
+.menu-item {
+  width: 100%; display: flex; align-items: center; gap: 10px; padding: 8px 10px; border-radius: 7px;
+  font-size: 13px; font-weight: 600; color: var(--text-primary); text-align: left;
+}
+.menu-item:hover { background: var(--hover); }
+.menu-item small { display: block; font-size: 11.5px; font-weight: 500; color: var(--text-muted); margin-top: 1px; }
+.menu-item .mi-ico {
+  width: 28px; height: 28px; border-radius: 7px; background: var(--surface); border: 1px solid var(--border);
+  display: inline-flex; align-items: center; justify-content: center; flex-shrink: 0; color: var(--accent);
+}
+.group-modal {
+  width: min(440px, calc(100vw - 24px)); max-height: calc(100vh - 40px); display: flex; flex-direction: column;
+  background: var(--canvas); border: 1px solid var(--border); border-radius: 12px; box-shadow: var(--shadow); padding: 20px;
+}
+.gm-hdr { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; margin-bottom: 6px; }
+.gm-title { font-size: 17px; font-weight: 600; letter-spacing: -0.01em; }
+.gm-sub { font-size: 12.5px; color: var(--text-muted); margin-top: 3px; }
+.gm-list { overflow-y: auto; max-height: 300px; display: flex; flex-direction: column; gap: 2px; border: 1px solid var(--hairline); border-radius: 9px; padding: 4px; }
+.gm-row {
+  display: flex; align-items: center; gap: 10px; padding: 7px 9px; border-radius: 7px; cursor: pointer;
+  font-size: 14px; font-weight: 500; border: 1px solid transparent;
+}
+.gm-row:hover { background: var(--hover); }
+.gm-row.on { background: var(--accent-soft); border-color: rgba(16, 185, 129, 0.35); }
+.gm-row input { display: none; }
+.gm-row .gm-name { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.gm-check {
+  width: 18px; height: 18px; border-radius: 5px; border: 1.5px solid var(--border); display: inline-flex;
+  align-items: center; justify-content: center; color: transparent; flex-shrink: 0;
+}
+.gm-row.on .gm-check { background: var(--accent); border-color: var(--accent); color: #fff; }
+.gm-check svg { width: 12px; height: 12px; }
+.gm-empty { padding: 22px; text-align: center; color: var(--text-muted); font-size: 13px; }
+.gm-actions { display: flex; justify-content: flex-end; gap: 8px; margin-top: 16px; }
+.opt-btn:disabled { opacity: 0.45; cursor: default; }
+.member-stack { display: flex; align-items: center; margin-top: 8px; }
+.member-stack .avatar { box-shadow: 0 0 0 2px var(--canvas); margin-right: -6px; }
+
+/* Multi-stream call stage */
+.stream-thumbs { display: flex; gap: 8px; justify-content: center; flex-wrap: wrap; margin-top: 6px; }
+.stream-thumb {
+  position: relative; width: 120px; height: 68px; border-radius: 7px; overflow: hidden; background: #000;
+  border: 1.5px solid rgba(255,255,255,0.12); padding: 0; transition: border-color 120ms;
+}
+.stream-thumb:hover { border-color: var(--accent); }
+.stream-thumb img { width: 100%; height: 100%; object-fit: contain; display: block; }
+.stream-thumb .live-pill { position: absolute; top: 4px; left: 4px; font-size: 8.5px; padding: 1px 5px; }
+.stream-thumb-name {
+  position: absolute; left: 0; right: 0; bottom: 0; padding: 2px 6px; font-size: 10.5px; font-weight: 600;
+  color: #fff; background: linear-gradient(transparent, rgba(0,0,0,0.75)); text-align: left;
+  white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+}
+
+/* Profile card */
+.profile-trigger { cursor: pointer; }
+.msg-author.profile-trigger:hover { text-decoration: underline; }
+.pc-banner { height: 56px; }
+.pc-body { padding: 0 16px 16px; }
+.pc-av { margin-top: -32px; margin-bottom: 8px; display: inline-block; border-radius: 50%; box-shadow: 0 0 0 4px var(--floating); }
+.pc-name { font-size: 17px; font-weight: 600; display: flex; align-items: center; gap: 6px; }
+.pc-status { font-size: 12.5px; color: var(--text-muted); text-transform: capitalize; margin-top: 2px; }
+.pc-actions { display: flex; gap: 8px; margin-top: 14px; }
+.pc-actions .opt-btn { flex: 1; display: inline-flex; align-items: center; justify-content: center; gap: 6px; }
+.pc-note { font-size: 12px; color: var(--text-muted); margin-top: 12px; }
+
 .mobile-menu-btn { display: none; }
 .mobile-drawer-bg { display: none; }
 
@@ -619,6 +691,7 @@ button { cursor: pointer; border: none; background: transparent; }
     check: '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>',
     x: '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>',
     menu: '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="3" y1="6" x2="21" y2="6"/><line x1="3" y1="12" x2="21" y2="12"/><line x1="3" y1="18" x2="21" y2="18"/></svg>',
+    userPlus: '<svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M16 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="8.5" cy="7" r="4"/><line x1="20" y1="8" x2="20" y2="14"/><line x1="23" y1="11" x2="17" y2="11"/></svg>',
   };
 
   // Studio Web Audio synthesizer matching the desktop app
@@ -716,6 +789,16 @@ button { cursor: pointer; border: none; background: transparent; }
     sharing: false,
     screenSrc: null,
     screenMeta: '',
+    streams: {},          // user_id -> { src, name, w, h } — one entry per active screen share
+    focusedStream: null,  // user_id of the stream shown large
+    showNewMenu: false,
+    showCreateGroup: false,
+    groupName: '',
+    groupSel: [],
+    groupErr: '',
+    groupBusy: false,
+    showAddMember: false,
+    profileView: null,    // { uid, name, x, y }
     incomingCall: null,
   };
 
@@ -904,7 +987,8 @@ button { cursor: pointer; border: none; background: transparent; }
           const caller = m.participants.find(p => p.user_id !== meId);
           if (caller && chId) {
             if (!state.incomingCall || state.incomingCall.chId !== chId) {
-              state.incomingCall = { chId, caller: caller.username };
+              const callCh = state.channels.find(c => c.id === chId);
+              state.incomingCall = { chId, caller: caller.username, group: callCh && callCh.kind === 'group' ? callCh.name : null };
               SFX.ring();
             }
           } else if (state.incomingCall?.chId === chId) {
@@ -913,24 +997,45 @@ button { cursor: pointer; border: none; background: transparent; }
           render();
         } else {
           state.participants = m.participants;
+          // Drop streams from people who stopped sharing or left the call.
+          for (const uid of Object.keys(state.streams).map(Number)) {
+            if (uid === meId) continue;
+            if (!m.participants.some(p => p.user_id === uid && p.sharing_screen)) removeStream(uid);
+          }
           render();
         }
         break;
       }
       case 'screen_frame': {
-        const img = document.getElementById('live-screen-img');
-        const pip = document.getElementById('live-screen-pip');
+        const uid = m.from_user_id;
         const src = 'data:image/jpeg;base64,' + m.jpeg_b64;
-        state.screenSrc = src;
-        state.screenMeta = `${m.from_username} · ${m.width}x${m.height}`;
-        if (img) { img.src = src; }
-        else if (pip) { pip.src = src; }
-        else { render(); }
+        const existed = !!state.streams[uid];
+        state.streams[uid] = { src, name: m.from_username, w: m.width, h: m.height };
+        if (existed) updateStreamImgs(uid, src); else render();
         break;
       }
       case 'screen_share_stopped':
-        state.screenSrc = null; state.screenMeta = ''; state.streamMinimized = false; render(); break;
+        removeStream(m.from_user_id);
+        render(); break;
     }
+  }
+
+  // ---- Multi-stream helpers: every sharer gets their own slot, so streams never overwrite each other.
+  function removeStream(uid) {
+    delete state.streams[uid];
+    if (state.focusedStream === uid) state.focusedStream = null;
+    if (!Object.keys(state.streams).length) state.streamMinimized = false;
+  }
+  function focusedStreamId() {
+    const ids = Object.keys(state.streams).map(Number);
+    if (!ids.length) return null;
+    if (state.focusedStream != null && state.streams[state.focusedStream]) return state.focusedStream;
+    const meId = state.session?.user_id;
+    const remote = ids.find(id => id !== meId);
+    return remote !== undefined ? remote : ids[0];
+  }
+  function updateStreamImgs(uid, src) {
+    document.querySelectorAll(`img[data-stream="${uid}"]`).forEach(el => { el.src = src; });
   }
 
   async function loadChannels() {
@@ -967,8 +1072,12 @@ button { cursor: pointer; border: none; background: transparent; }
     } catch (e) { alert(e.message); }
   }
 
-  // Screen Sharing (Chromebook / Browser getDisplayMedia -> 15/30/60 FPS, max 1080p JPEG)
-  let screenStream = null, screenTimer = null, screenVideo = null, screenCanvas = null;
+  // Screen Sharing (browser getDisplayMedia -> 15/30/60 FPS JPEG frames)
+  // Async toBlob encoding (never blocks the UI thread) + adaptive resolution: when the upload
+  // can't keep up, step down 1080p -> 900p -> 720p -> 540p to keep motion smooth, then step back up.
+  let screenStream = null, screenTimer = null, screenVideo = null, screenCanvas = null, screenCtx = null;
+  let encodeBusy = false, adaptH = 1080, pressureLog = [], lastAdaptAt = 0;
+  const ADAPT_STEPS = [1080, 900, 720, 540];
   async function toggleScreenShare() {
     if (!state.inVoice) return;
     if (state.sharing) {
@@ -990,6 +1099,8 @@ button { cursor: pointer; border: none; background: transparent; }
       screenVideo.srcObject = screenStream; screenVideo.muted = true;
       await screenVideo.play();
       screenCanvas = document.createElement('canvas');
+      screenCtx = screenCanvas.getContext('2d', { alpha: false, desynchronized: true });
+      encodeBusy = false; adaptH = state.prefs.screenRes; pressureLog = []; lastAdaptAt = performance.now();
       state.sharing = true;
       wsSend({ type: 'set_screen_share', room: state.voiceRoom, active: true });
       SFX.shareOn();
@@ -998,28 +1109,53 @@ button { cursor: pointer; border: none; background: transparent; }
       render();
     } catch {}
   }
+  function adaptStream(sent) {
+    const now = performance.now();
+    const pressured = !sent || (ws && ws.bufferedAmount > 384 * 1024);
+    pressureLog.push(pressured ? 1 : 0);
+    if (pressureLog.length > 30) pressureLog.shift();
+    const drops = pressureLog.reduce((a, b) => a + b, 0);
+    const idx = ADAPT_STEPS.indexOf(adaptH);
+    if (idx === -1) return;
+    if (drops >= 8 && now - lastAdaptAt > 1500 && idx < ADAPT_STEPS.length - 1) {
+      adaptH = ADAPT_STEPS[idx + 1]; lastAdaptAt = now; pressureLog = [];
+    } else if (drops === 0 && pressureLog.length >= 30 && now - lastAdaptAt > 4000 && idx > 0 && ADAPT_STEPS[idx - 1] <= state.prefs.screenRes) {
+      adaptH = ADAPT_STEPS[idx - 1]; lastAdaptAt = now; pressureLog = [];
+    }
+  }
   function runScreenLoop() {
     clearTimeout(screenTimer);
     if (!state.sharing || !screenVideo) return;
     const t0 = performance.now();
     const vw = screenVideo.videoWidth, vh = screenVideo.videoHeight;
-    if (vw > 0 && vh > 0) {
-      const maxH = state.prefs.screenRes, maxW = Math.min(1920, Math.round(maxH * 16 / 9));
+    if (vw > 0 && vh > 0 && !encodeBusy) {
+      const maxH = Math.min(state.prefs.screenRes, adaptH), maxW = Math.min(1920, Math.round(maxH * 16 / 9));
       const scale = Math.min(1, maxW / vw, maxH / vh);
-      const w = Math.max(1, Math.round(vw * scale)), h = Math.max(1, Math.round(vh * scale));
-      screenCanvas.width = w; screenCanvas.height = h;
-      const ctx = screenCanvas.getContext('2d');
-      ctx.drawImage(screenVideo, 0, 0, w, h);
-      const q = state.prefs.screenFps >= 60 ? 0.42 : state.prefs.screenFps >= 30 ? 0.56 : 0.7;
-      const dataUrl = screenCanvas.toDataURL('image/jpeg', q);
-      const b64 = dataUrl.split(',')[1];
-      state.screenSrc = dataUrl;
-      state.screenMeta = `You · ${w}x${h} · ${state.prefs.screenFps} FPS`;
-      const img = document.getElementById('live-screen-img');
-      if (img) img.src = dataUrl;
-      if (ws && ws.readyState === 1 && ws.bufferedAmount < 262144) {
-        wsSend({ type: 'screen_frame', room: state.voiceRoom, width: w, height: h, jpeg_b64: b64 });
-      }
+      const w = Math.max(2, Math.round(vw * scale) & ~1), h = Math.max(2, Math.round(vh * scale) & ~1);
+      if (screenCanvas.width !== w || screenCanvas.height !== h) { screenCanvas.width = w; screenCanvas.height = h; }
+      screenCtx.drawImage(screenVideo, 0, 0, w, h);
+      const q = state.prefs.screenFps >= 60 ? 0.5 : state.prefs.screenFps >= 30 ? 0.6 : 0.72;
+      encodeBusy = true;
+      screenCanvas.toBlob(blob => {
+        if (!blob || !state.sharing) { encodeBusy = false; return; }
+        const fr = new FileReader();
+        fr.onload = () => {
+          encodeBusy = false;
+          if (!state.sharing) return;
+          const dataUrl = fr.result;
+          const meId = state.session?.user_id;
+          const existed = !!state.streams[meId];
+          state.streams[meId] = { src: dataUrl, name: state.session.username, w, h };
+          if (existed) updateStreamImgs(meId, dataUrl); else render();
+          const canSend = ws && ws.readyState === 1 && ws.bufferedAmount < 768 * 1024;
+          if (canSend) {
+            wsSend({ type: 'screen_frame', room: state.voiceRoom, width: w, height: h, jpeg_b64: dataUrl.slice(dataUrl.indexOf(',') + 1) });
+          }
+          adaptStream(canSend);
+        };
+        fr.onerror = () => { encodeBusy = false; };
+        fr.readAsDataURL(blob);
+      }, 'image/jpeg', q);
     }
     const interval = 1000 / state.prefs.screenFps;
     const wait = Math.max(1, interval - (performance.now() - t0));
@@ -1029,7 +1165,8 @@ button { cursor: pointer; border: none; background: transparent; }
     clearTimeout(screenTimer);
     if (screenStream) { screenStream.getTracks().forEach(t => t.stop()); screenStream = null; }
     if (state.sharing && state.voiceRoom) wsSend({ type: 'set_screen_share', room: state.voiceRoom, active: false });
-    state.sharing = false; state.screenSrc = null; state.screenMeta = '';
+    state.sharing = false; encodeBusy = false;
+    if (state.session) removeStream(state.session.user_id);
   }
 
   // Voice call state
@@ -1050,6 +1187,7 @@ button { cursor: pointer; border: none; background: transparent; }
     if (micStream) { micStream.getTracks().forEach(t => t.stop()); micStream = null; }
     if (state.inVoice) { wsSend({ type: 'leave_voice' }); SFX.callLeave(); }
     state.inVoice = false; state.voiceRoom = null; state.participants = [];
+    state.streams = {}; state.focusedStream = null; state.streamMinimized = false;
     render();
   }
 
@@ -1191,17 +1329,32 @@ button { cursor: pointer; border: none; background: transparent; }
     }
   }
 
-  const prevOverlays = { settings: false, profilePop: false, emoji: false, attach: false };
+  const prevOverlays = { settings: false, profilePop: false, emoji: false, attach: false, newMenu: false, createGroup: false, addMember: false, profileView: false };
+
+  function groupAvatarHtml(name, size) {
+    const words = (name || 'GC').trim().split(/\s+/);
+    const initials = words.length >= 2 ? (words[0][0] + words[1][0]).toUpperCase() : (name || 'GC').slice(0, 2).toUpperCase();
+    const fs = Math.round(size * 0.36);
+    return `<div class="group-av" style="width:${size}px;height:${size}px;background:${avColor(name, false)};font-size:${fs}px">${esc(initials)}</div>`;
+  }
 
   function render() {
     const animSettings = state.showSettings && !prevOverlays.settings;
     const animProfilePop = state.showProfilePop && !prevOverlays.profilePop;
     const animEmoji = (state.emojiTarget !== undefined) && !prevOverlays.emoji;
     const animAttach = state.showAttachMenu && !prevOverlays.attach;
+    const animNewMenu = state.showNewMenu && !prevOverlays.newMenu;
+    const animCreateGroup = state.showCreateGroup && !prevOverlays.createGroup;
+    const animAddMember = state.showAddMember && !prevOverlays.addMember;
+    const animProfileView = !!state.profileView && !prevOverlays.profileView;
     prevOverlays.settings = !!state.showSettings;
     prevOverlays.profilePop = !!state.showProfilePop;
     prevOverlays.emoji = state.emojiTarget !== undefined;
     prevOverlays.attach = !!state.showAttachMenu;
+    prevOverlays.newMenu = !!state.showNewMenu;
+    prevOverlays.createGroup = !!state.showCreateGroup;
+    prevOverlays.addMember = !!state.showAddMember;
+    prevOverlays.profileView = !!state.profileView;
 
     // Preserve active text input focus, cursor selection, and draft text across live re-renders!
     const activeEl = document.activeElement;
@@ -1267,8 +1420,8 @@ button { cursor: pointer; border: none; background: transparent; }
     const activeCh = state.channels.find(c => c.id === state.selectedChannel);
     const inThisCall = state.inVoice && activeCh && state.voiceRoom === `channel:${activeCh.id}`;
 
-    const dms = state.channels
-      .filter(c => c.kind === 'dm' && (!state.chatSearch || c.name.toLowerCase().includes(state.chatSearch.toLowerCase())))
+    const convos = state.channels
+      .filter(c => (c.kind === 'dm' || c.kind === 'group') && (!state.chatSearch || c.name.toLowerCase().includes(state.chatSearch.toLowerCase())))
       .sort((a, b) => (state.lastMessages[b.id]?.ts || b.id) - (state.lastMessages[a.id]?.ts || a.id));
 
     root.innerHTML = `
@@ -1293,24 +1446,39 @@ button { cursor: pointer; border: none; background: transparent; }
               <button class="seg-btn ${onPeople ? 'active' : ''}" id="nav-people">${SVG.users} People ${pendingIn > 0 ? `<span class="pill-badge badge-pop">${pendingIn}</span>` : ''}</button>
             </div>
             <div class="search-pill">${SVG.search}<input id="side-search" placeholder="Search conversations..." value="${esc(state.chatSearch)}" /><span class="kbd-hint">Ctrl K</span></div>
-            <div class="sec-row">
+            <div class="sec-row" style="position:relative">
               <span class="sec-label">CONVERSATIONS</span>
-              <button class="icon-btn" style="width:24px;height:24px" id="btn-new-dm" title="New Chat">${SVG.plus}</button>
+              <button class="icon-btn" style="width:24px;height:24px" id="btn-new-dm" title="New Chat or Group">${SVG.plus}</button>
+              ${state.showNewMenu ? `
+                <div class="popover new-menu ${animNewMenu ? 'modal-enter' : ''}" id="new-chat-menu" onclick="event.stopPropagation()">
+                  <button class="menu-item" id="act-new-group">
+                    <span class="mi-ico">${SVG.users}</span>
+                    <span>New Group Chat<small>Chat & call with friends</small></span>
+                  </button>
+                  <button class="menu-item" id="act-new-dm">
+                    <span class="mi-ico">${SVG.chat}</span>
+                    <span>New Direct Message<small>Message a friend 1-on-1</small></span>
+                  </button>
+                </div>` : ''}
             </div>
             <div class="dm-list">
-              ${dms.length ? dms.map(c => {
-                const st = state.online[c.peer_user_id] || 'offline';
+              ${convos.length ? convos.map(c => {
+                const isGroup = c.kind === 'group';
+                const st = isGroup ? 'offline' : (state.online[c.peer_user_id] || 'offline');
                 const last = state.lastMessages[c.id];
                 const un = state.unread[c.id] || 0;
                 const callUsers = state.activeCalls[c.id] || [];
+                const memberCount = (c.members || []).length;
                 return `<div class="dm-card ${state.selectedChannel === c.id ? 'active' : ''}" data-ch="${c.id}">
-                  ${avatarHtml(c.peer_user_id, c.name, 34, false, `<span class="status-dot dot-${st}"></span>`)}
+                  ${isGroup ? groupAvatarHtml(c.name, 34) : avatarHtml(c.peer_user_id, c.name, 34, false, `<span class="status-dot dot-${st}"></span>`)}
                   <div class="dm-meta">
                     <div class="dm-top">
                       <span class="dm-name">${esc(c.name)}</span>
                       ${last ? `<span class="dm-time">${fmtTime(last.ts)}</span>` : ''}
                     </div>
-                    ${last ? `<div class="dm-prev" style="${un ? 'color:var(--text-primary);font-weight:500' : ''}">${esc(formatPreview(last.text))}</div>` : ''}
+                    ${last
+                      ? `<div class="dm-prev" style="${un ? 'color:var(--text-primary);font-weight:500' : ''}">${esc(formatPreview(last.text))}</div>`
+                      : (isGroup ? `<div class="dm-prev">${memberCount || 1} member${memberCount === 1 ? '' : 's'}</div>` : '')}
                   </div>
                   ${callUsers.length ? `<span class="pill-badge green" style="gap:3px">${SVG.phone} Call</span>` : (un ? `<span class="pill-badge">${un}</span>` : '')}
                 </div>`;
@@ -1329,8 +1497,8 @@ button { cursor: pointer; border: none; background: transparent; }
               </div>
             </div>` : state.incomingCall ? `
             <div class="call-float-card" style="border-color:var(--accent)">
-              <div style="font-weight:600;font-size:14px">${esc(state.incomingCall.caller)}</div>
-              <div style="font-size:12px;color:var(--success);margin-bottom:8px">Incoming voice call...</div>
+              <div style="font-weight:600;font-size:14px">${esc(state.incomingCall.group || state.incomingCall.caller)}</div>
+              <div style="font-size:12px;color:var(--success);margin-bottom:8px">${state.incomingCall.group ? `${esc(state.incomingCall.caller)} started a group call...` : 'Incoming voice call...'}</div>
               <div style="display:flex;gap:8px">
                 <button id="ans-call" style="flex:1;height:32px;border-radius:8px;background:var(--success);color:#fff;font-weight:600;font-size:13px">Answer</button>
                 <button id="dec-call" style="flex:1;height:32px;border-radius:8px;background:var(--danger);color:#fff;font-weight:600;font-size:13px">Decline</button>
@@ -1345,6 +1513,9 @@ button { cursor: pointer; border: none; background: transparent; }
       ${state.showProfilePop ? renderProfilePop(me, animProfilePop) : ''}
       ${state.emojiTarget !== undefined ? renderEmojiPicker(animEmoji) : ''}
       ${state.showSettings ? renderSettings(animSettings) : ''}
+      ${state.showCreateGroup ? renderCreateGroupModal(animCreateGroup) : ''}
+      ${state.showAddMember && activeCh?.kind === 'group' ? renderAddMemberModal(activeCh, animAddMember) : ''}
+      ${state.profileView ? renderUserProfileCard(animProfileView) : ''}
     `;
 
     bindEvents(activeCh);
@@ -1406,10 +1577,10 @@ button { cursor: pointer; border: none; background: transparent; }
           ${mine ? `<button data-edit="${m.id}" title="Edit">${SVG.edit}</button><button class="del" data-del="${m.id}" title="Delete">${SVG.trash}</button>` : ''}
         </div>
         <div class="msg-gutter">
-          ${grouped ? `<span class="msg-hover-ts">${fmtTime(m.created_at)}</span>` : avatarHtml(m.user_id, m.username, 36, mine)}
+          ${grouped ? `<span class="msg-hover-ts">${fmtTime(m.created_at)}</span>` : `<span class="profile-trigger" data-view-profile="${m.user_id}" data-view-name="${esc(m.username)}">${avatarHtml(m.user_id, m.username, 36, mine)}</span>`}
         </div>
         <div class="msg-content">
-          ${!grouped ? `<div class="msg-hdr"><span class="msg-author">${esc(m.username)}</span>${mine ? '<span class="msg-you-tag">you</span>' : ''}<span class="msg-ts">${fmtTime(m.created_at)}</span></div>` : ''}
+          ${!grouped ? `<div class="msg-hdr"><span class="msg-author profile-trigger" data-view-profile="${m.user_id}" data-view-name="${esc(m.username)}">${esc(m.username)}</span>${mine ? '<span class="msg-you-tag">you</span>' : ''}<span class="msg-ts">${fmtTime(m.created_at)}</span></div>` : ''}
           ${m.reply_to_id ? `<div class="reply-chip">${refMsg ? `<b>${esc(refMsg.username)}</b>${esc(refMsg.content.length > 68 ? refMsg.content.slice(0, 68).trimEnd() + '…' : refMsg.content)}` : 'Original message deleted'}</div>` : ''}
           ${state.editingId === m.id ? `
             <div style="display:flex;gap:6px;align-items:center;width:100%;max-width:520px;margin-top:2px">
@@ -1422,27 +1593,37 @@ button { cursor: pointer; border: none; background: transparent; }
       </div>`;
     }).join('');
 
+    const isGroup = ch.kind === 'group';
+    const members = ch.members || [];
     const roomCallers = state.activeCalls[ch.id] || [];
     const peerWaiting = !inThisCall && roomCallers.length > 0;
     const allCallUsers = [
       { user_id: me.user_id, username: me.username, speaking: state.participants.some(x => x.user_id === me.user_id && x.speaking), muted: state.muted, mine: true },
       ...state.participants.filter(x => x.user_id !== me.user_id).map(pt => ({ user_id: pt.user_id, username: pt.username, speaking: pt.speaking, muted: pt.muted, mine: false }))
     ];
+    const fid = focusedStreamId();
+    const focused = fid !== null ? state.streams[fid] : null;
+    const otherStreams = Object.entries(state.streams).map(([k, v]) => [Number(k), v]).filter(([k]) => k !== fid);
+    const totalStreams = (focused ? 1 : 0) + otherStreams.length;
+    const streamLabel = focused
+      ? (fid === me.user_id ? `Your screen · ${focused.w}x${focused.h} · ${state.prefs.screenFps} FPS` : `${focused.name}'s screen · ${focused.w}x${focused.h}`)
+      : '';
 
     return `
       <header class="topbar" style="padding:0 24px">
         <div class="topbar-left">
           <button class="icon-btn mobile-menu-btn" id="btn-mobile-menu" title="Conversations">${SVG.menu}</button>
-          ${avatarHtml(ch.peer_user_id, ch.name, 38, false, `<span class="status-dot dot-${peerSt}" style="border-color:var(--canvas)"></span>`)}
+          ${isGroup ? groupAvatarHtml(ch.name, 38) : `<span class="profile-trigger" data-view-profile="${ch.peer_user_id}" data-view-name="${esc(ch.name)}">${avatarHtml(ch.peer_user_id, ch.name, 38, false, `<span class="status-dot dot-${peerSt}" style="border-color:var(--canvas)"></span>`)}</span>`}
           <div style="min-width:0">
-            <div style="font-weight:600;font-size:16px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${esc(ch.name)}</div>
-            <div style="font-size:12.5px;color:${peerSt === 'online' ? 'var(--success)' : 'var(--text-muted)'};text-transform:capitalize">${esc(peerSt)}</div>
+            <div class="${isGroup ? '' : 'profile-trigger'}" ${isGroup ? '' : `data-view-profile="${ch.peer_user_id}" data-view-name="${esc(ch.name)}"`} style="font-weight:600;font-size:16px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${esc(ch.name)}</div>
+            <div style="font-size:12.5px;color:${!isGroup && peerSt === 'online' ? 'var(--success)' : 'var(--text-muted)'};text-transform:${isGroup ? 'none' : 'capitalize'}">${isGroup ? `${members.length || 1} member${members.length === 1 ? '' : 's'}` : esc(peerSt)}</div>
           </div>
         </div>
         <div class="topbar-right">
           ${state.msgSearchOpen ? `
             <div class="search-pill" style="width:220px"><input id="msg-search-input" placeholder="Search messages..." value="${esc(state.msgSearch)}" /><button id="close-msg-search">${SVG.x}</button></div>
           ` : `
+            ${isGroup ? `<button class="icon-btn" id="btn-add-member" title="Add Member">${SVG.userPlus}</button>` : ''}
             <button class="call-pill-btn ${inThisCall || peerWaiting ? 'in-call' : ''}" id="btn-call">${SVG.phone} ${inThisCall ? 'In Call' : (peerWaiting ? 'Join Call' : 'Call')}</button>
             <button class="icon-btn" id="btn-msg-search" title="Search">${SVG.search}</button>
           `}
@@ -1462,9 +1643,9 @@ button { cursor: pointer; border: none; background: transparent; }
         <div class="call-stage-wrap">
           <div class="call-stage" id="call-stage" style="height:${state.prefs.callHeight}px">
             <div class="call-stage-hdr">
-              <div style="display:flex;align-items:center;gap:8px">
+              <div style="display:flex;align-items:center;gap:8px;min-width:0">
                 <strong style="font-size:13.5px">${esc(ch.name)}</strong>
-                ${state.sharing || state.screenSrc ? `<span class="live-pill">LIVE</span><span style="font-size:11.5px;color:#a6b0c6">${esc(state.screenMeta)}</span>` : ''}
+                ${focused ? `<span class="live-pill">LIVE</span><span style="font-size:11.5px;color:#a6b0c6;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${esc(streamLabel)}${totalStreams > 1 ? ` · ${totalStreams} streams` : ''}</span>` : ''}
               </div>
               <div style="display:flex;align-items:center;gap:4px;flex-wrap:wrap">
                 <button class="mini-pill ${state.prefs.screenRes===480?'active':''}" data-res="480">480p</button>
@@ -1476,13 +1657,22 @@ button { cursor: pointer; border: none; background: transparent; }
                 <button class="mini-pill" data-csz="200">S</button>
                 <button class="mini-pill" data-csz="320">M</button>
                 <button class="mini-pill" data-csz="480">L</button>
-                ${state.screenSrc ? `<button class="mini-pill ${state.streamMinimized?'active':''}" id="btn-toggle-stream">${state.streamMinimized ? 'Show Stream' : 'Hide Stream'}</button>` : ''}
+                ${focused ? `<button class="mini-pill ${state.streamMinimized?'active':''}" id="btn-toggle-stream">${state.streamMinimized ? 'Show Stream' : 'Hide Stream'}</button>` : ''}
                 <button class="mini-pill" id="btn-hide-call">Hide</button>
               </div>
             </div>
             <div class="call-stage-body" style="flex-direction:column;position:relative">
-              ${state.screenSrc && !state.streamMinimized ? `
-                <img id="live-screen-img" class="screen-view" style="max-height:calc(100% - 34px)" src="${state.screenSrc}" />
+              ${focused && !state.streamMinimized ? `
+                <img id="live-screen-img" data-stream="${fid}" class="screen-view" style="max-height:calc(100% - ${otherStreams.length ? 112 : 34}px)" src="${focused.src}" />
+                ${otherStreams.length ? `
+                  <div class="stream-thumbs">
+                    ${otherStreams.map(([sid, s]) => `
+                      <button class="stream-thumb" data-focus-stream="${sid}" title="Switch to ${esc(s.name)}'s screen">
+                        <img data-stream="${sid}" src="${s.src}" />
+                        <span class="live-pill">LIVE</span>
+                        <span class="stream-thumb-name">${sid === me.user_id ? 'You' : esc(s.name)}</span>
+                      </button>`).join('')}
+                  </div>` : ''}
                 <div style="display:flex;align-items:center;justify-content:center;gap:8px;flex-wrap:wrap;margin-top:6px">
                   ${allCallUsers.map(u => `<div style="display:inline-flex;align-items:center;gap:6px;padding:3px 10px 3px 5px;border-radius:99px;background:#171b26;border:1.5px solid ${u.speaking ? 'var(--success)' : 'rgba(255,255,255,0.08)'};font-size:11.5px;font-weight:600">${avatarHtml(u.user_id, u.username, 20, u.mine)}<span>${esc(u.username)}</span>${u.muted ? `<span style="color:var(--danger);display:inline-flex">${SVG.micOff}</span>` : ''}</div>`).join('')}
                 </div>
@@ -1490,9 +1680,9 @@ button { cursor: pointer; border: none; background: transparent; }
                 <div style="display:flex;align-items:center;justify-content:center;gap:14px;flex-wrap:wrap">
                   ${allCallUsers.map(u => `<div class="p-tile ${u.speaking?'speaking':''}">${avatarHtml(u.user_id, u.username, 52, u.mine)}<span class="p-tile-name">${esc(u.username)}</span></div>`).join('')}
                 </div>
-                ${state.screenSrc && state.streamMinimized ? `
+                ${focused && state.streamMinimized ? `
                   <div id="pip-expand" title="Click to expand stream" style="position:absolute;right:14px;bottom:6px;width:132px;height:74px;border-radius:8px;overflow:hidden;border:1.5px solid var(--accent);cursor:pointer;background:#000">
-                    <img id="live-screen-pip" src="${state.screenSrc}" style="width:100%;height:100%;object-fit:contain" />
+                    <img id="live-screen-pip" data-stream="${fid}" src="${focused.src}" style="width:100%;height:100%;object-fit:contain" />
                     <span class="live-pill" style="position:absolute;top:4px;left:4px;font-size:8.5px;padding:1px 6px">LIVE</span>
                   </div>` : ''}
               `}
@@ -1510,10 +1700,14 @@ button { cursor: pointer; border: none; background: transparent; }
       <div class="msg-scroll" id="msg-scroll">
         <div class="msg-column">
           <div class="chat-intro">
-            ${avatarHtml(ch.peer_user_id, ch.name, 52, false)}
+            ${isGroup ? groupAvatarHtml(ch.name, 52) : `<span class="profile-trigger" data-view-profile="${ch.peer_user_id}" data-view-name="${esc(ch.name)}">${avatarHtml(ch.peer_user_id, ch.name, 52, false)}</span>`}
             <div style="min-width:0">
               <div style="font-size:18px;font-weight:600;letter-spacing:-0.01em">${esc(ch.name)}</div>
-              <div style="font-size:13px;color:var(--text-muted);margin-top:2px">Direct conversation with ${esc(ch.name)} · Wireline</div>
+              <div style="font-size:13px;color:var(--text-muted);margin-top:2px">${isGroup ? `Group chat · ${members.length || 1} member${members.length === 1 ? '' : 's'} · Wireline` : `Direct conversation with ${esc(ch.name)} · Wireline`}</div>
+              ${isGroup && members.length ? `
+                <div class="member-stack">
+                  ${members.slice(0, 8).map(mb => `<span class="profile-trigger" data-view-profile="${mb.user_id}" data-view-name="${esc(mb.username)}" title="${esc(mb.username)}">${avatarHtml(mb.user_id, mb.username, 24, mb.user_id === me.user_id)}</span>`).join('')}
+                </div>` : ''}
             </div>
           </div>
           ${msgHtml}
@@ -1683,6 +1877,90 @@ button { cursor: pointer; border: none; background: transparent; }
     </div>`;
   }
 
+  function renderCreateGroupModal(animate = false) {
+    const accepted = state.friends.filter(f => f.status === 'accepted' || f.direction === 'mutual');
+    const canCreate = !state.groupBusy && state.groupName.trim().length >= 2 && state.groupSel.length >= 1;
+    return `<div class="backdrop" id="group-backdrop">
+      <div class="group-modal ${animate ? 'modal-enter' : ''}" onclick="event.stopPropagation()">
+        <div class="gm-hdr">
+          <div>
+            <div class="gm-title">Create Group Chat</div>
+            <div class="gm-sub">Pick friends to add — supports text, voice & multi-stream calls.</div>
+          </div>
+          <button class="icon-btn" id="close-create-group">${SVG.x}</button>
+        </div>
+        <label class="field-label">GROUP NAME</label>
+        <input class="text-input" id="group-name-input" placeholder="e.g. Squad, Late Night VC..." value="${esc(state.groupName)}" maxlength="64" />
+        <label class="field-label">ADD FRIENDS (${state.groupSel.length} SELECTED)</label>
+        <div class="gm-list">
+          ${accepted.length ? accepted.map(f => {
+            const on = state.groupSel.includes(f.user_id);
+            return `<div class="gm-row ${on ? 'on' : ''}" data-gm-pick="${f.user_id}">
+              ${avatarHtml(f.user_id, f.username, 30, false, `<span class="status-dot dot-${f.presence || 'offline'}" style="border-color:var(--canvas)"></span>`)}
+              <span class="gm-name">${esc(f.username)}</span>
+              <span class="gm-check">${SVG.check}</span>
+            </div>`;
+          }).join('') : `<div class="gm-empty">Add some friends first to create a group chat.</div>`}
+        </div>
+        ${state.groupErr ? `<div class="notice err">${esc(state.groupErr)}</div>` : ''}
+        <div class="gm-actions">
+          <button class="opt-btn" id="cancel-create-group">Cancel</button>
+          <button class="opt-btn active" id="submit-create-group" ${canCreate ? '' : 'disabled'}>${state.groupBusy ? 'Creating...' : 'Create Group'}</button>
+        </div>
+      </div>
+    </div>`;
+  }
+
+  function renderAddMemberModal(ch, animate = false) {
+    const existing = new Set((ch.members || []).map(m => m.user_id));
+    const candidates = state.friends.filter(f => (f.status === 'accepted' || f.direction === 'mutual') && !existing.has(f.user_id));
+    return `<div class="backdrop" id="add-member-backdrop">
+      <div class="group-modal ${animate ? 'modal-enter' : ''}" onclick="event.stopPropagation()">
+        <div class="gm-hdr">
+          <div>
+            <div class="gm-title">Add to ${esc(ch.name)}</div>
+            <div class="gm-sub">Select a friend to invite into this group chat.</div>
+          </div>
+          <button class="icon-btn" id="close-add-member">${SVG.x}</button>
+        </div>
+        <div class="gm-list" style="margin-top:8px">
+          ${candidates.length ? candidates.map(f => `
+            <div class="gm-row" data-add-member-uid="${f.user_id}">
+              ${avatarHtml(f.user_id, f.username, 30, false)}
+              <span class="gm-name">${esc(f.username)}</span>
+              <span class="opt-btn active" style="padding:4px 10px;font-size:12px">Add</span>
+            </div>`).join('') : `<div class="gm-empty">All of your friends are already in this group.</div>`}
+        </div>
+        ${state.groupErr ? `<div class="notice err">${esc(state.groupErr)}</div>` : ''}
+      </div>
+    </div>`;
+  }
+
+  function renderUserProfileCard(animate = false) {
+    const pv = state.profileView;
+    const isMe = state.session && pv.uid === state.session.user_id;
+    const st = isMe ? state.prefs.status : (state.online[pv.uid] || 'offline');
+    const isFriend = state.friends.some(f => f.user_id === pv.uid && (f.status === 'accepted' || f.direction === 'mutual'));
+    const left = Math.max(12, Math.min(window.innerWidth - 282, pv.x));
+    const top = Math.max(12, Math.min(window.innerHeight - 240, pv.y));
+    return `<div class="popover ${animate ? 'modal-enter' : ''}" id="user-profile-card" style="left:${left}px;top:${top}px;width:270px;padding:0;overflow:hidden" onclick="event.stopPropagation()">
+      <div class="pc-banner" style="background:${avColor(pv.name, isMe)}"></div>
+      <div class="pc-body">
+        <div class="pc-av">${avatarHtml(pv.uid, pv.name, 60, isMe, `<span class="status-dot dot-${st}" style="width:13px;height:13px;border-color:var(--floating)"></span>`)}</div>
+        <div class="pc-name">${esc(pv.name)}${isMe ? '<span class="msg-you-tag">you</span>' : ''}</div>
+        <div class="pc-status" style="color:${st === 'online' ? 'var(--success)' : 'var(--text-muted)'}">${st === 'dnd' ? 'Do Not Disturb' : esc(st)}</div>
+        ${isMe ? `
+          <div class="pc-actions">
+            <button class="opt-btn active" id="pc-open-settings">${SVG.gear} Edit Profile</button>
+          </div>` : isFriend ? `
+          <div class="pc-actions">
+            <button class="opt-btn" id="pc-dm" data-uid="${pv.uid}">${SVG.chat} Message</button>
+            <button class="opt-btn active" id="pc-call" data-uid="${pv.uid}">${SVG.phone} Call</button>
+          </div>` : `<div class="pc-note">Wireline member</div>`}
+      </div>
+    </div>`;
+  }
+
   function bindEvents(activeCh) {
     const q = id => document.getElementById(id);
     if (q('btn-theme')) q('btn-theme').onclick = () => { state.prefs.theme = state.prefs.theme === 'dark' ? 'light' : 'dark'; savePrefs(); SFX.click(); render(); };
@@ -1701,7 +1979,12 @@ button { cursor: pointer; border: none; background: transparent; }
     if (q('mobile-drawer-bg')) q('mobile-drawer-bg').onclick = () => { state.mobileSidebarOpen = false; render(); };
     if (q('nav-people')) q('nav-people').onclick = () => { state.selectedChannel = null; state.mobileSidebarOpen = false; SFX.click(); render(); };
     if (q('nav-chats')) q('nav-chats').onclick = () => { state.mobileSidebarOpen = false; if (!state.selectedChannel && state.channels.length) selectChannel(state.channels[0].id); else render(); };
-    if (q('btn-new-dm')) q('btn-new-dm').onclick = () => { state.selectedChannel = null; state.peopleTab = 'all'; state.mobileSidebarOpen = false; SFX.click(); render(); };
+    if (q('btn-new-dm')) q('btn-new-dm').onclick = (e) => { e.stopPropagation(); state.showNewMenu = !state.showNewMenu; SFX.click(); render(); };
+    if (q('act-new-group')) q('act-new-group').onclick = () => {
+      state.showNewMenu = false; state.showCreateGroup = true; state.groupName = ''; state.groupSel = []; state.groupErr = ''; state.mobileSidebarOpen = false; SFX.click(); render();
+      setTimeout(() => q('group-name-input')?.focus(), 20);
+    };
+    if (q('act-new-dm')) q('act-new-dm').onclick = () => { state.showNewMenu = false; state.selectedChannel = null; state.peopleTab = 'all'; state.mobileSidebarOpen = false; SFX.click(); render(); };
     if (q('side-search')) q('side-search').oninput = e => { state.chatSearch = e.target.value; render(); q('side-search')?.focus(); };
 
     document.querySelectorAll('[data-ch]').forEach(el => el.onclick = () => selectChannel(Number(el.dataset.ch)));
@@ -1718,6 +2001,12 @@ button { cursor: pointer; border: none; background: transparent; }
         else startCall(activeCh.id);
       };
       if (q('btn-join-waiting')) q('btn-join-waiting').onclick = () => startCall(activeCh.id);
+      if (q('btn-add-member')) q('btn-add-member').onclick = () => { state.showAddMember = true; state.groupErr = ''; SFX.click(); render(); };
+      document.querySelectorAll('[data-focus-stream]').forEach(b => b.onclick = () => {
+        state.focusedStream = Number(b.dataset.focusStream);
+        state.streamMinimized = false;
+        SFX.click(); render();
+      });
       if (q('btn-toggle-stream')) q('btn-toggle-stream').onclick = () => { state.streamMinimized = !state.streamMinimized; SFX.click(); render(); };
       if (q('pip-expand')) q('pip-expand').onclick = () => { state.streamMinimized = false; SFX.click(); render(); };
       if (q('btn-msg-search')) q('btn-msg-search').onclick = () => { state.msgSearchOpen = true; render(); q('msg-search-input')?.focus(); };
@@ -1850,8 +2139,61 @@ button { cursor: pointer; border: none; background: transparent; }
     document.querySelectorAll('[data-stab]').forEach(b => b.onclick = () => { state.settingsTab = b.dataset.stab; SFX.click(); render(); });
     document.querySelectorAll('[data-set-theme]').forEach(b => b.onclick = () => { state.prefs.theme = b.dataset.setTheme; savePrefs(); SFX.click(); render(); });
     document.querySelectorAll('[data-set-sfx]').forEach(b => b.onclick = () => { state.prefs.sounds = b.dataset.setSfx === '1'; savePrefs(); if (state.prefs.sounds) SFX.react(); render(); });
-    document.querySelectorAll('[data-res]').forEach(b => b.onclick = () => { state.prefs.screenRes = Number(b.dataset.res); savePrefs(); SFX.click(); render(); });
+    document.querySelectorAll('[data-res]').forEach(b => b.onclick = () => { state.prefs.screenRes = Number(b.dataset.res); adaptH = state.prefs.screenRes; pressureLog = []; savePrefs(); SFX.click(); render(); });
     document.querySelectorAll('[data-fps]').forEach(b => b.onclick = () => { state.prefs.screenFps = Number(b.dataset.fps); savePrefs(); SFX.click(); render(); });
+    // Group Chat Modals & Clickable User Profile Card
+    if (q('group-backdrop')) q('group-backdrop').onclick = () => { state.showCreateGroup = false; render(); };
+    if (q('close-create-group')) q('close-create-group').onclick = () => { state.showCreateGroup = false; render(); };
+    if (q('cancel-create-group')) q('cancel-create-group').onclick = () => { state.showCreateGroup = false; render(); };
+    if (q('group-name-input')) q('group-name-input').oninput = e => {
+      state.groupName = e.target.value;
+      const btn = q('submit-create-group');
+      if (btn) btn.disabled = state.groupBusy || state.groupName.trim().length < 2 || state.groupSel.length < 1;
+    };
+    document.querySelectorAll('[data-gm-pick]').forEach(el => el.onclick = () => {
+      const uid = Number(el.dataset.gmPick);
+      if (state.groupSel.includes(uid)) state.groupSel = state.groupSel.filter(x => x !== uid);
+      else state.groupSel = [...state.groupSel, uid];
+      SFX.click(); render();
+    });
+    if (q('submit-create-group')) q('submit-create-group').onclick = async () => {
+      const name = state.groupName.trim();
+      if (name.length < 2 || !state.groupSel.length || state.groupBusy) return;
+      state.groupBusy = true; state.groupErr = ''; render();
+      try {
+        const ch = await api('/api/groups', { method: 'POST', body: JSON.stringify({ name, member_ids: state.groupSel }) });
+        state.groupBusy = false; state.showCreateGroup = false; state.groupName = ''; state.groupSel = [];
+        if (!state.channels.find(c => c.id === ch.id)) state.channels.push(ch);
+        SFX.friend();
+        await selectChannel(ch.id);
+      } catch (err) {
+        state.groupBusy = false; state.groupErr = err.message; render();
+      }
+    };
+    if (q('add-member-backdrop')) q('add-member-backdrop').onclick = () => { state.showAddMember = false; render(); };
+    if (q('close-add-member')) q('close-add-member').onclick = () => { state.showAddMember = false; render(); };
+    document.querySelectorAll('[data-add-member-uid]').forEach(el => el.onclick = async () => {
+      if (!activeCh) return;
+      const uid = Number(el.dataset.addMemberUid);
+      try {
+        const updated = await api(`/api/groups/${activeCh.id}/members`, { method: 'POST', body: JSON.stringify({ user_id: uid }) });
+        state.channels = state.channels.map(c => c.id === updated.id ? updated : c);
+        state.showAddMember = false; SFX.friend(); render();
+      } catch (err) { state.groupErr = err.message; render(); }
+    });
+    document.querySelectorAll('[data-view-profile]').forEach(el => el.onclick = (e) => {
+      e.stopPropagation();
+      const uid = Number(el.dataset.viewProfile);
+      const name = el.dataset.viewName || 'User';
+      if (!uid) return;
+      const r = el.getBoundingClientRect();
+      state.profileView = { uid, name, x: r.left + 8, y: r.bottom + 8 };
+      state.showProfilePop = false; state.showNewMenu = false;
+      SFX.click(); render();
+    });
+    if (q('pc-open-settings')) q('pc-open-settings').onclick = () => { state.profileView = null; state.showSettings = true; state.settingsTab = 'account'; SFX.click(); render(); };
+    if (q('pc-dm')) q('pc-dm').onclick = () => { const uid = Number(q('pc-dm').dataset.uid); state.profileView = null; openDm(uid, false); };
+    if (q('pc-call')) q('pc-call').onclick = () => { const uid = Number(q('pc-call').dataset.uid); state.profileView = null; openDm(uid, true); };
     if (q('font-slider')) q('font-slider').oninput = e => {
       state.prefs.fontSize = Number(e.target.value);
       savePrefs();
@@ -1867,12 +2209,18 @@ button { cursor: pointer; border: none; background: transparent; }
     let changed = false;
     if (state.showProfilePop) { state.showProfilePop = false; changed = true; }
     if (state.showAttachMenu) { state.showAttachMenu = false; changed = true; }
+    if (state.showNewMenu) { state.showNewMenu = false; changed = true; }
+    if (state.profileView) { state.profileView = null; changed = true; }
     if (state.emojiTarget !== undefined) { state.emojiTarget = undefined; changed = true; }
     if (changed) render();
   });
   document.addEventListener('keydown', (e) => {
     if (e.key === 'Escape') {
-      if (state.showSettings) { state.showSettings = false; render(); }
+      if (state.showCreateGroup) { state.showCreateGroup = false; render(); }
+      else if (state.showAddMember) { state.showAddMember = false; render(); }
+      else if (state.profileView) { state.profileView = null; render(); }
+      else if (state.showNewMenu) { state.showNewMenu = false; render(); }
+      else if (state.showSettings) { state.showSettings = false; render(); }
       else if (state.emojiTarget !== undefined) { state.emojiTarget = undefined; render(); }
       else if (state.showProfilePop) { state.showProfilePop = false; render(); }
       else if (state.replyTo) { state.replyTo = null; render(); }

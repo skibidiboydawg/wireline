@@ -21,8 +21,9 @@ use crate::{theme, updater};
 use eframe::egui;
 use egui::{Color32, Context, Pos2, RichText, TextureOptions, Ui};
 use skypeline_shared::{
-    AuthResponse, ChannelInfo, FriendInfo, FriendRequest, FriendRespondRequest, MessageDto,
-    OnlineUser, PresenceStatus, ReactionDto, VoiceParticipant, WsClientMsg,
+    AddGroupMemberRequest, AuthResponse, ChannelInfo, CreateGroupRequest, FriendInfo,
+    FriendRequest, FriendRespondRequest, MessageDto, OnlineUser, PresenceStatus, ReactionDto,
+    VoiceParticipant, WsClientMsg,
 };
 use std::collections::{HashMap, HashSet};
 use std::sync::atomic::{AtomicU32, Ordering};
@@ -87,6 +88,12 @@ pub(crate) struct ProfilePopup {
     pub username: String,
     pub status: PresenceStatus,
     pub anchor: Pos2,
+}
+
+pub(crate) struct StreamView {
+    pub texture: egui::TextureHandle,
+    pub size: (u32, u32),
+    pub username: String,
 }
 
 pub struct SkyApp {
@@ -186,6 +193,15 @@ pub struct SkyApp {
     pub(crate) screen_owner: Option<i64>,
     pub(crate) screen_size: (u32, u32),
     pub(crate) screen_fullscreen: bool,
+    pub(crate) streams: HashMap<i64, StreamView>,
+    pub(crate) focused_stream: Option<i64>,
+    pub(crate) show_new_chat_menu: bool,
+    pub(crate) show_create_group_modal: bool,
+    pub(crate) new_group_name: String,
+    pub(crate) new_group_members: HashSet<i64>,
+    pub(crate) group_modal_error: String,
+    pub(crate) group_busy: bool,
+    pub(crate) show_add_member_modal: bool,
 
     pub(crate) voice_participants_seen: HashSet<i64>,
     pub(crate) skip_join_chimes: bool,
@@ -302,6 +318,15 @@ impl SkyApp {
             screen_owner: None,
             screen_size: (0, 0),
             screen_fullscreen: false,
+            streams: HashMap::new(),
+            focused_stream: None,
+            show_new_chat_menu: false,
+            show_create_group_modal: false,
+            new_group_name: String::new(),
+            new_group_members: HashSet::new(),
+            group_modal_error: String::new(),
+            group_busy: false,
+            show_add_member_modal: false,
             voice_participants_seen: HashSet::new(),
             skip_join_chimes: false,
             call_started_at: None,
@@ -945,6 +970,8 @@ impl SkyApp {
         self.stream_minimized = false;
         self.in_voice = false;
         self.participants.clear();
+        self.streams.clear();
+        self.focused_stream = None;
         self.screen_texture = None;
         self.screen_owner = None;
         self.screen_fullscreen = false;
@@ -1011,11 +1038,11 @@ impl SkyApp {
         if let Some(share) = self.screen_share.take() {
             share.stop();
             self.sharing = false;
-            if self.screen_owner == Some(me_id) {
-                self.screen_texture = None;
-                self.screen_owner = None;
-                self.screen_fullscreen = false;
+            self.streams.remove(&me_id);
+            if self.focused_stream == Some(me_id) {
+                self.focused_stream = None;
             }
+            self.sync_focused_stream();
             self.play_sound(SoundEffect::ScreenShareStop);
             return;
         }
@@ -1132,8 +1159,80 @@ impl SkyApp {
             .unwrap_or(PresenceStatus::Offline)
     }
 
+    pub(crate) fn sync_focused_stream(&mut self) {
+        let me_id = self.me.as_ref().map(|m| m.user_id).unwrap_or(-1);
+        let target = match self.focused_stream {
+            Some(id) if self.streams.contains_key(&id) => Some(id),
+            _ => self
+                .streams
+                .keys()
+                .copied()
+                .find(|&id| id != me_id)
+                .or_else(|| self.streams.keys().copied().next()),
+        };
+        self.focused_stream = target;
+        if let Some(id) = target {
+            if let Some(sv) = self.streams.get(&id) {
+                self.screen_texture = Some(sv.texture.clone());
+                self.screen_owner = Some(id);
+                self.screen_size = sv.size;
+                return;
+            }
+        }
+        self.screen_texture = None;
+        self.screen_owner = None;
+        self.screen_size = (0, 0);
+        self.screen_fullscreen = false;
+        self.stream_minimized = false;
+    }
+
+    pub(crate) fn submit_create_group(&mut self) {
+        let Some(token) = self.token.clone() else {
+            return;
+        };
+        let name = self.new_group_name.trim().to_string();
+        let member_ids: Vec<i64> = self.new_group_members.iter().copied().collect();
+        if name.len() < 2 || member_ids.is_empty() || self.group_busy {
+            return;
+        }
+        self.group_busy = true;
+        self.group_modal_error.clear();
+        let api = self.api();
+        let tx = self.events_tx.clone();
+        self.rt.spawn(async move {
+            let req = CreateGroupRequest { name, member_ids };
+            match api.create_group(&token, &req).await {
+                Ok(ch) => {
+                    let _ = tx.send(UiEvent::GroupCreated(ch));
+                }
+                Err(e) => {
+                    let _ = tx.send(UiEvent::Error(e));
+                }
+            }
+        });
+    }
+
+    pub(crate) fn submit_add_group_member(&mut self, channel_id: i64, user_id: i64) {
+        let Some(token) = self.token.clone() else {
+            return;
+        };
+        let api = self.api();
+        let tx = self.events_tx.clone();
+        self.rt.spawn(async move {
+            let req = AddGroupMemberRequest { user_id };
+            match api.add_group_member(&token, channel_id, &req).await {
+                Ok(_) => {
+                    let _ = tx.send(UiEvent::ReloadChannels);
+                }
+                Err(e) => {
+                    let _ = tx.send(UiEvent::Error(e));
+                }
+            }
+        });
+    }
+
     fn drain_events(&mut self, ctx: &Context) {
-        let mut latest_screen_frame: Option<(i64, String, u32, u32, Vec<u8>)> = None;
+        let mut latest_screen_frames: HashMap<i64, (String, u32, u32, Vec<u8>)> = HashMap::new();
         while let Ok(event) = self.events_rx.try_recv() {
             match event {
                 UiEvent::SignedIn(response) => {
@@ -1184,7 +1283,16 @@ impl SkyApp {
                         self.start_call(channel.id);
                     }
                 }
-                UiEvent::GroupCreated(_) => {}
+                UiEvent::GroupCreated(channel) => {
+                    self.group_busy = false;
+                    self.show_create_group_modal = false;
+                    self.new_group_name.clear();
+                    self.new_group_members.clear();
+                    self.group_modal_error.clear();
+                    self.upsert_channel(channel.clone());
+                    self.select_channel(channel.id);
+                    self.play_sound(SoundEffect::UiClick);
+                }
                 UiEvent::Messages {
                     channel_id,
                     messages,
@@ -1408,17 +1516,14 @@ impl SkyApp {
                         .collect::<HashSet<_>>();
                     self.skip_join_chimes = false;
                     self.participants = participants;
-                    if let Some(owner) = self.screen_owner {
-                        if !self
-                            .participants
-                            .iter()
-                            .any(|p| p.user_id == owner && p.sharing_screen)
-                        {
-                            self.screen_texture = None;
-                            self.screen_owner = None;
-                            self.screen_fullscreen = false;
-                        }
-                    }
+                    self.streams.retain(|&uid, _| {
+                        uid == me_id && self.sharing
+                            || self
+                                .participants
+                                .iter()
+                                .any(|p| p.user_id == uid && p.sharing_screen)
+                    });
+                    self.sync_focused_stream();
                 }
                 UiEvent::VoicePcm { pcm, .. } => {
                     self.ensure_audio().push_pcm(&pcm);
@@ -1431,21 +1536,16 @@ impl SkyApp {
                     rgba,
                 } => {
                     if rgba.len() == (width as usize) * (height as usize) * 4 {
-                        latest_screen_frame = Some((from, username, width, height, rgba));
+                        latest_screen_frames.insert(from, (username, width, height, rgba));
                     }
                 }
                 UiEvent::ScreenStopped { from } => {
-                    if latest_screen_frame
-                        .as_ref()
-                        .is_some_and(|(f, _, _, _, _)| *f == from)
-                    {
-                        latest_screen_frame = None;
+                    latest_screen_frames.remove(&from);
+                    self.streams.remove(&from);
+                    if self.focused_stream == Some(from) {
+                        self.focused_stream = None;
                     }
-                    if self.screen_owner == Some(from) {
-                        self.screen_texture = None;
-                        self.screen_owner = None;
-                        self.screen_fullscreen = false;
-                    }
+                    self.sync_focused_stream();
                 }
                 UiEvent::Status(status) => {
                     self.busy = false;
@@ -1464,11 +1564,15 @@ impl SkyApp {
                 UiEvent::Error(error) => {
                     self.busy = false;
                     self.friend_busy = false;
+                    self.group_busy = false;
                     self.loading_older = false;
                     if error.starts_with("HTTP 401") && self.page == Page::Main {
                         self.sign_out();
                         self.notice = "Session expired. Please sign in.".into();
                     } else {
+                        if self.show_create_group_modal || self.show_add_member_modal {
+                            self.group_modal_error = error.clone();
+                        }
                         if self.friends_tab == FriendsTab::AddFriend && self.selected_channel.is_none() {
                             self.friend_error = error.clone();
                         }
@@ -1479,6 +1583,8 @@ impl SkyApp {
                     self.connected = false;
                     self.participants.clear();
                     self.active_room_calls.clear();
+                    self.streams.clear();
+                    self.focused_stream = None;
                     self.screen_texture = None;
                     self.screen_owner = None;
                     self.screen_fullscreen = false;
@@ -1533,23 +1639,33 @@ impl SkyApp {
                 }
             }
         }
-        if let Some((from, username, width, height, rgba)) = latest_screen_frame {
-            let image = egui::ColorImage::from_rgba_unmultiplied(
-                [width as usize, height as usize],
-                &rgba,
-            );
-            match &mut self.screen_texture {
-                Some(texture) => texture.set(image, TextureOptions::LINEAR),
-                None => {
-                    self.screen_texture = Some(ctx.load_texture(
-                        format!("screen-{from}-{username}"),
+        if !latest_screen_frames.is_empty() {
+            for (from, (username, width, height, rgba)) in latest_screen_frames {
+                let image = egui::ColorImage::from_rgba_unmultiplied(
+                    [width as usize, height as usize],
+                    &rgba,
+                );
+                if let Some(sv) = self.streams.get_mut(&from) {
+                    sv.texture.set(image, TextureOptions::LINEAR);
+                    sv.size = (width, height);
+                    sv.username = username;
+                } else {
+                    let tex = ctx.load_texture(
+                        format!("screen-{from}"),
                         image,
                         TextureOptions::LINEAR,
-                    ));
+                    );
+                    self.streams.insert(
+                        from,
+                        StreamView {
+                            texture: tex,
+                            size: (width, height),
+                            username,
+                        },
+                    );
                 }
             }
-            self.screen_owner = Some(from);
-            self.screen_size = (width, height);
+            self.sync_focused_stream();
             self.animating = true;
         }
     }
@@ -1691,6 +1807,7 @@ impl SkyApp {
         self.ui_emoji_picker(ctx);
         self.ui_inbox_popover(ctx);
         self.ui_settings_modal(ctx);
+        self.ui_group_modals(ctx);
         self.ui_toasts(ctx);
     }
 

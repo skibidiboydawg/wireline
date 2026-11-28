@@ -30,7 +30,8 @@ struct RawScreenFrame {
 
 #[derive(Default)]
 struct DecodeSlot {
-    latest: Option<RawScreenFrame>,
+    /// Latest undecoded frame per sender so multiple simultaneous streams never evict each other.
+    latest: HashMap<i64, RawScreenFrame>,
     closed: bool,
 }
 
@@ -43,13 +44,13 @@ impl ScreenDecoderWorker {
         let slot = Arc::new((Mutex::new(DecodeSlot::default()), Condvar::new()));
         let worker_slot = Arc::clone(&slot);
         thread::spawn(move || loop {
-            let frame = {
+            let frames: Vec<RawScreenFrame> = {
                 let (lock, cv) = &*worker_slot;
                 let mut guard = match lock.lock() {
                     Ok(g) => g,
                     Err(_) => break,
                 };
-                while guard.latest.is_none() && !guard.closed {
+                while guard.latest.is_empty() && !guard.closed {
                     guard = match cv.wait(guard) {
                         Ok(g) => g,
                         Err(_) => return,
@@ -58,9 +59,9 @@ impl ScreenDecoderWorker {
                 if guard.closed {
                     break;
                 }
-                guard.latest.take()
+                guard.latest.drain().map(|(_, v)| v).collect()
             };
-            if let Some(f) = frame {
+            for f in frames {
                 handle_screen_frame(
                     f.from_user_id,
                     f.from_username,
@@ -77,7 +78,7 @@ impl ScreenDecoderWorker {
     fn push(&self, frame: RawScreenFrame) {
         let (lock, cv) = &*self.slot;
         if let Ok(mut guard) = lock.lock() {
-            guard.latest = Some(frame);
+            guard.latest.insert(frame.from_user_id, frame);
             cv.notify_one();
         }
     }

@@ -49,30 +49,48 @@ impl SkyApp {
                 .max_rect(hdr_inner)
                 .layout(egui::Layout::left_to_right(egui::Align::Center)),
             |ui| {
-                // Clickable 38px circular peer avatar + status dot
+                let is_group = channel.kind == "group";
                 let (av_r, av_resp) =
                     ui.allocate_exact_size(egui::vec2(38.0, 38.0), Sense::click());
-                self.paint_user_avatar(
-                    ui,
-                    av_r,
-                    channel.peer_user_id.unwrap_or(-1),
-                    &channel.name,
-                    false,
-                );
-                icons::paint_status_dot_pulse(
-                    ui.painter(),
-                    av_r.right_bottom() - egui::vec2(3.5, 3.5),
-                    peer_status,
-                    p.canvas,
-                    pulse,
-                );
-                if av_resp.clicked() {
-                    if let Some(peer_id) = channel.peer_user_id {
-                        self.open_profile_popup(
-                            peer_id,
-                            channel.name.clone(),
-                            av_r.right_bottom(),
-                        );
+                if is_group {
+                    ui.painter()
+                        .rect_filled(av_r, 8.0, avatar_color(&channel.name, false));
+                    let init: String = channel
+                        .name
+                        .chars()
+                        .take(2)
+                        .collect::<String>()
+                        .to_ascii_uppercase();
+                    ui.painter().text(
+                        av_r.center(),
+                        Align2::CENTER_CENTER,
+                        if init.is_empty() { "GC".into() } else { init },
+                        FontId::new(14.0, theme::semibold_family()),
+                        Color32::WHITE,
+                    );
+                } else {
+                    self.paint_user_avatar(
+                        ui,
+                        av_r,
+                        channel.peer_user_id.unwrap_or(-1),
+                        &channel.name,
+                        false,
+                    );
+                    icons::paint_status_dot_pulse(
+                        ui.painter(),
+                        av_r.right_bottom() - egui::vec2(3.5, 3.5),
+                        peer_status,
+                        p.canvas,
+                        pulse,
+                    );
+                    if av_resp.clicked() {
+                        if let Some(peer_id) = channel.peer_user_id {
+                            self.open_profile_popup(
+                                peer_id,
+                                channel.name.clone(),
+                                av_r.right_bottom(),
+                            );
+                        }
                     }
                 }
 
@@ -85,7 +103,7 @@ impl SkyApp {
                         )
                         .sense(Sense::click()),
                     );
-                    if name_resp.clicked() {
+                    if !is_group && name_resp.clicked() {
                         if let Some(peer_id) = channel.peer_user_id {
                             self.open_profile_popup(
                                 peer_id,
@@ -94,20 +112,32 @@ impl SkyApp {
                             );
                         }
                     }
-                    ui.label(
-                        RichText::new(match peer_status {
-                            PresenceStatus::Online => "Online",
-                            PresenceStatus::Away => "Idle",
-                            PresenceStatus::Dnd => "Do Not Disturb",
-                            PresenceStatus::Offline => "Offline",
-                        })
-                        .size(12.5)
-                        .color(if peer_status == PresenceStatus::Online {
-                            p.success
-                        } else {
-                            p.text_muted
-                        }),
-                    );
+                    if is_group {
+                        let mc = channel.members.len().max(1);
+                        ui.label(
+                            RichText::new(format!(
+                                "{mc} member{}",
+                                if mc == 1 { "" } else { "s" }
+                            ))
+                            .size(12.5)
+                            .color(p.text_muted),
+                        );
+                    } else {
+                        ui.label(
+                            RichText::new(match peer_status {
+                                PresenceStatus::Online => "Online",
+                                PresenceStatus::Away => "Idle",
+                                PresenceStatus::Dnd => "Do Not Disturb",
+                                PresenceStatus::Offline => "Offline",
+                            })
+                            .size(12.5)
+                            .color(if peer_status == PresenceStatus::Online {
+                                p.success
+                            } else {
+                                p.text_muted
+                            }),
+                        );
+                    }
                 });
 
                 // Right side: Inline Search OR polished Voice Call pill + 36px Search icon
@@ -172,6 +202,36 @@ impl SkyApp {
                         if sresp.on_hover_text("Search conversation").clicked() {
                             self.chat_search_open = true;
                             self.play_sound(SoundEffect::UiClick);
+                        }
+
+                        if channel.kind == "group" {
+                            ui.add_space(6.0);
+                            let (ar, aresp) =
+                                ui.allocate_exact_size(egui::vec2(36.0, 36.0), Sense::click());
+                            if aresp.hovered() {
+                                ui.painter().rect_filled(ar, 8.0, p.hover);
+                                ui.painter().rect_stroke(
+                                    ar,
+                                    8.0,
+                                    p.border_stroke(),
+                                    egui::StrokeKind::Inside,
+                                );
+                            }
+                            icons::paint_plus(
+                                ui.painter(),
+                                ar.center(),
+                                17.0,
+                                if aresp.hovered() {
+                                    p.text_primary
+                                } else {
+                                    p.text_secondary
+                                },
+                            );
+                            if aresp.on_hover_text("Add Member to Group").clicked() {
+                                self.show_add_member_modal = true;
+                                self.group_modal_error.clear();
+                                self.play_sound(SoundEffect::UiClick);
+                            }
                         }
 
                         ui.add_space(6.0);
@@ -733,24 +793,46 @@ impl SkyApp {
                                 .show(ui, |ui| {
                                     ui.set_width(ui.available_width());
                                     ui.horizontal(|ui| {
+                                        let is_group = channel.kind == "group";
                                         let (av_r, av_resp) = ui.allocate_exact_size(
                                             egui::vec2(52.0, 52.0),
                                             Sense::click(),
                                         );
-                                        self.paint_user_avatar(
-                                            ui,
-                                            av_r,
-                                            channel.peer_user_id.unwrap_or(-1),
-                                            &channel.name,
-                                            false,
-                                        );
-                                        if av_resp.clicked() {
-                                            if let Some(peer_id) = channel.peer_user_id {
-                                                pending_profile = Some((
-                                                    peer_id,
-                                                    channel.name.clone(),
-                                                    av_r.right_top(),
-                                                ));
+                                        if is_group {
+                                            ui.painter().rect_filled(
+                                                av_r,
+                                                10.0,
+                                                avatar_color(&channel.name, false),
+                                            );
+                                            let init: String = channel
+                                                .name
+                                                .chars()
+                                                .take(2)
+                                                .collect::<String>()
+                                                .to_ascii_uppercase();
+                                            ui.painter().text(
+                                                av_r.center(),
+                                                Align2::CENTER_CENTER,
+                                                if init.is_empty() { "GC".into() } else { init },
+                                                FontId::new(19.0, theme::semibold_family()),
+                                                Color32::WHITE,
+                                            );
+                                        } else {
+                                            self.paint_user_avatar(
+                                                ui,
+                                                av_r,
+                                                channel.peer_user_id.unwrap_or(-1),
+                                                &channel.name,
+                                                false,
+                                            );
+                                            if av_resp.clicked() {
+                                                if let Some(peer_id) = channel.peer_user_id {
+                                                    pending_profile = Some((
+                                                        peer_id,
+                                                        channel.name.clone(),
+                                                        av_r.right_top(),
+                                                    ));
+                                                }
                                             }
                                         }
                                         ui.add_space(6.0);
@@ -759,13 +841,22 @@ impl SkyApp {
                                                 theme::semibold(&channel.name, 18.5)
                                                     .color(p.text_primary),
                                             );
-                                            ui.label(
-                                                RichText::new(format!(
+                                            let sub = if is_group {
+                                                let mc = channel.members.len().max(1);
+                                                format!(
+                                                    "Group chat · {mc} member{} · Wireline",
+                                                    if mc == 1 { "" } else { "s" }
+                                                )
+                                            } else {
+                                                format!(
                                                     "Direct conversation with {} · Wireline",
                                                     channel.name
-                                                ))
-                                                .size(13.0)
-                                                .color(p.text_muted),
+                                                )
+                                            };
+                                            ui.label(
+                                                RichText::new(sub)
+                                                    .size(13.0)
+                                                    .color(p.text_muted),
                                             );
                                         });
                                     });
