@@ -6,56 +6,60 @@
 <title>Wireline</title>
 <style>
 :root, [data-theme="dark"] {
-  --canvas: #0c0d10;
-  --sidebar: #111216;
-  --surface: #17191f;
-  --surface-alt: #20232b;
-  --floating: #14161c;
-  --hover: #1b1e25;
-  --active: #1d2129;
-  --row-hover: rgba(255, 255, 255, 0.028);
-  --input-bg: #12141a;
-  --border: rgba(255, 255, 255, 0.09);
-  --hairline: rgba(255, 255, 255, 0.06);
-  --text-primary: #f4f4f6;
-  --text-secondary: #b4b8c4;
-  --text-muted: #848a99;
-  --text-link: #38bdf8;
-  --accent: #10b981;
-  --accent-hover: #059669;
-  --accent-soft: rgba(16, 185, 129, 0.14);
-  --accent-ring: rgba(16, 185, 129, 0.22);
-  --own-text: #ffffff;
-  --success: #22c55e;
-  --warning: #f59e0b;
-  --danger: #ef4444;
-  --shadow: 0 12px 32px rgba(0, 0, 0, 0.56);
+  --canvas: #0b0d12;
+  --sidebar: #10131a;
+  --surface: #161a24;
+  --surface-alt: #1e2433;
+  --floating: #131722;
+  --hover: #1b202d;
+  --active: #1f2636;
+  --row-hover: rgba(203, 218, 245, 0.032);
+  --input-bg: #11151e;
+  --border: rgba(203, 218, 245, 0.10);
+  --hairline: rgba(203, 218, 245, 0.065);
+  --text-primary: #f1f4fa;
+  --text-secondary: #b6c0d4;
+  --text-muted: #8491ab;
+  --text-link: #5eb0ef;
+  --accent: #2ba87e;
+  --accent-hover: #23916b;
+  --accent-soft: rgba(43, 168, 126, 0.15);
+  --accent-ring: rgba(43, 168, 126, 0.25);
+  --on-accent: #ecfdf5;
+  --on-danger: #fef2f2;
+  --own-text: #ecfdf5;
+  --success: #34b36d;
+  --warning: #d99838;
+  --danger: #d95353;
+  --shadow: 0 1px 2px rgba(0, 0, 0, 0.48), 0 12px 28px -4px rgba(0, 0, 0, 0.54);
 }
 [data-theme="light"] {
   --canvas: #ffffff;
-  --sidebar: #f7f7f8;
-  --surface: #f1f2f5;
-  --surface-alt: #e6e8ee;
+  --sidebar: #f5f7fb;
+  --surface: #edf1f7;
+  --surface-alt: #e1e7f0;
   --floating: #ffffff;
-  --hover: #eceef2;
-  --active: #e6f4ef;
+  --hover: #e7ecf4;
+  --active: #e2f3ec;
   --row-hover: rgba(15, 23, 42, 0.03);
-  --input-bg: #f8f9fb;
-  --border: #e2e4ea;
-  --hairline: #eceef2;
-  --text-primary: #111318;
-  --text-secondary: #4b5162;
-  --text-muted: #6d7385;
-  --text-link: #0284c7;
-  --accent: #059669;
-  --accent-hover: #047857;
-  --accent-soft: #d1fae5;
-  --accent-ring: rgba(5, 150, 105, 0.2);
-  --own-text: #ffffff;
-  --success: #16a34a;
-  --warning: #d97706;
-  --danger: #dc2626;
-  --shadow: 0 10px 28px rgba(15, 23, 42, 0.10);
+  --input-bg: #f8fafd;
+  --border: #d8e0ec;
+  --hairline: #e6ecf4;
+  --text-primary: #0f172a;
+  --text-secondary: #435066;
+  --text-muted: #5d6b82;
+  --text-link: #0b6ec7;
+  --accent: #0f8560;
+  --accent-hover: #0b6e4f;
+  --accent-soft: #d7f3e8;
+  --accent-ring: rgba(15, 133, 96, 0.22);
+  --on-accent: #f0fdf8;
+  --on-danger: #fef2f2;
+  --own-text: #f0fdf8;
+  --success: #16934a;
+  --warning: #c87908;
+  --danger: #c93838;
+  --shadow: 0 1px 2px rgba(15, 23, 42, 0.07), 0 10px 24px -4px rgba(15, 23, 42, 0.12);
 }
 * { box-sizing: border-box; margin: 0; padding: 0; }
 html, body {
@@ -65,8 +69,12 @@ html, body {
   font-size: var(--chat-font-size, 15.5px);
   -webkit-font-smoothing: antialiased;
 }
-button, input, textarea { font-family: inherit; color: inherit; }
+button, input, textarea, select { font-family: inherit; color: inherit; font-weight: 400; }
 button { cursor: pointer; border: none; background: transparent; }
+button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible, [tabindex]:focus-visible {
+  outline: 2px solid var(--accent); outline-offset: 2px;
+}
+h1, h2, h3 { line-height: 1.15; letter-spacing: -0.02em; }
 ::-webkit-scrollbar { width: 5px; height: 5px; }
 ::-webkit-scrollbar-track { background: transparent; }
 ::-webkit-scrollbar-thumb { background: var(--border); border-radius: 4px; }
@@ -150,33 +158,52 @@ button { cursor: pointer; border: none; background: transparent; }
   }
 }
 
-/* Auth Screen */
+/* Auth Screen — left-aligned typography, persistent labels, explicit consent */
 .auth-wrap {
-  height: 100%; display: flex; align-items: center; justify-content: center;
-  background: var(--sidebar); padding: 20px;
+  height: 100%; display: flex; flex-direction: column; align-items: center; justify-content: center;
+  background: var(--sidebar); padding: 24px; gap: 16px; overflow-y: auto;
 }
 .auth-card {
-  width: 100%; max-width: 420px; background: var(--canvas);
-  border: 1px solid var(--border); border-radius: 16px; padding: 32px;
-  box-shadow: var(--shadow);
+  width: 100%; max-width: 430px; background: var(--canvas);
+  border: 1px solid var(--border); border-radius: 14px; padding: 30px 32px;
+  box-shadow: var(--shadow); text-align: left;
 }
-.auth-card h1 { font-size: 22px; font-weight: 600; text-align: center; margin-bottom: 6px; }
-.auth-sub { font-size: 13.5px; color: var(--text-muted); text-align: center; margin-bottom: 22px; }
-.field-label { display: block; font-size: 11px; font-weight: 600; color: var(--text-secondary); letter-spacing: 0.04em; margin-bottom: 6px; margin-top: 12px; }
+.auth-brand {
+  display: inline-flex; align-items: center; gap: 8px; margin-bottom: 18px;
+  font-size: 13.5px; font-weight: 600; color: var(--text-secondary);
+}
+.auth-brand-dot { width: 9px; height: 9px; border-radius: 3px; background: var(--accent); }
+.auth-card h1 { font-size: 24px; font-weight: 600; text-align: left; line-height: 1.15; margin-bottom: 6px; }
+.auth-sub { font-size: 14px; font-weight: 400; color: var(--text-muted); text-align: left; line-height: 1.45; margin-bottom: 22px; }
+.field-label { display: block; font-size: 12.5px; font-weight: 600; color: var(--text-secondary); margin-bottom: 6px; margin-top: 14px; }
 .text-input {
   width: 100%; background: var(--input-bg); border: 1px solid var(--border);
-  border-radius: 10px; padding: 10px 12px; font-size: 14px; outline: none;
-  transition: border-color 150ms ease;
+  border-radius: 9px; padding: 10px 13px; font-size: 14px; outline: none;
+  transition: border-color 150ms ease, box-shadow 150ms ease;
 }
-.text-input:focus { border-color: var(--accent); }
+.text-input:focus { border-color: var(--accent); box-shadow: 0 0 0 3px var(--accent-ring); }
+.consent-row {
+  display: flex; align-items: flex-start; gap: 9px; margin-top: 16px;
+  font-size: 12.5px; line-height: 1.45; color: var(--text-secondary); cursor: pointer;
+}
+.consent-row input { margin-top: 3px; accent-color: var(--accent); width: 15px; height: 15px; flex-shrink: 0; }
+.consent-row a { color: var(--text-link); text-decoration: underline; }
 .btn-primary {
-  width: 100%; margin-top: 18px; padding: 11px; border-radius: 10px;
-  background: var(--accent); color: #fff; font-weight: 600; font-size: 14.5px;
+  width: 100%; margin-top: 18px; padding: 11px 22px; border-radius: 9px;
+  background: var(--accent); color: var(--on-accent); font-weight: 600; font-size: 14.5px;
   transition: background 150ms ease;
 }
-.btn-primary:hover { background: var(--accent-hover); }
-.auth-footer { margin-top: 14px; font-size: 13px; color: var(--text-muted); }
+.btn-primary:hover:not(:disabled) { background: var(--accent-hover); }
+.btn-primary:disabled { opacity: 0.5; cursor: default; }
+.auth-footer { margin-top: 16px; font-size: 13px; color: var(--text-muted); }
 .auth-footer a { color: var(--accent); cursor: pointer; font-weight: 600; text-decoration: none; }
+.auth-footer a:hover { text-decoration: underline; }
+.legal-foot {
+  display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 14px;
+  font-size: 12px; color: var(--text-muted); max-width: 460px;
+}
+.legal-foot button { font-size: 12px; color: var(--text-muted); text-decoration: underline; padding: 2px 4px; }
+.legal-foot button:hover { color: var(--text-primary); }
 .notice { margin-top: 12px; font-size: 13px; color: var(--text-secondary); }
 .notice.err { color: var(--danger); }
 
@@ -265,9 +292,9 @@ button { cursor: pointer; border: none; background: transparent; }
   border-radius: 0 3px 3px 0; background: var(--accent);
 }
 .dm-meta { flex: 1; min-width: 0; }
-.dm-top { display: flex; align-items: center; justify-content: space-between; gap: 6px; }
+.dm-top { display: flex; align-items: baseline; justify-content: space-between; gap: 6px; }
 .dm-name { font-size: 14px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.dm-time { font-family: ui-monospace, Consolas, monospace; font-size: 11px; color: var(--text-muted); flex-shrink: 0; font-variant-numeric: tabular-nums; }
+.dm-time { font-family: ui-monospace, Consolas, monospace; font-size: 11px; color: var(--text-muted); flex-shrink: 0; font-variant-numeric: tabular-nums; text-align: right; }
 .dm-prev { font-size: 12.5px; color: var(--text-muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; margin-top: 1px; }
 
 .call-float-card {
@@ -433,12 +460,13 @@ button { cursor: pointer; border: none; background: transparent; }
 .react-pill.mine { background: var(--accent-soft); border-color: var(--accent); color: var(--text-primary); }
 .hover-bar {
   position: absolute; top: -12px; right: 24px; background: var(--floating); border: 1px solid var(--border);
-  border-radius: 7px; padding: 2px; display: none; gap: 2px; box-shadow: var(--shadow); z-index: 4;
+  border-radius: 7px; padding: 2px; display: none; align-items: center; gap: 2px; box-shadow: var(--shadow); z-index: 4;
 }
 .msg-row:hover .hover-bar { display: flex; }
 .hover-bar button { width: 26px; height: 24px; border-radius: 5px; display: flex; align-items: center; justify-content: center; color: var(--text-secondary); }
 .hover-bar button:hover { background: var(--hover); color: var(--text-primary); }
-.hover-bar button.del:hover { background: var(--danger); color: #fff; }
+.hover-sep { width: 1px; height: 14px; background: var(--border); margin: 0 4px; }
+.hover-bar button.del:hover { background: var(--danger); color: var(--on-danger); }
 .spoiler { background: var(--surface-alt); color: transparent; border-radius: 4px; padding: 1px 5px; cursor: pointer; }
 .spoiler.open { color: inherit; background: rgba(128,128,128,0.18); }
 .code-inline {
@@ -518,29 +546,57 @@ button { cursor: pointer; border: none; background: transparent; }
 .circle-act.accept:hover { background: var(--success); border-color: var(--success); color: #fff; }
 .circle-act.decline:hover { background: var(--danger); border-color: var(--danger); color: #fff; }
 
-/* Popovers, Modals, Toasts */
+/* Popovers, Modals, Toasts — crisp scrim (no muddy blur), layered depth, generous horizontal padding */
 .backdrop {
-  position: fixed; inset: 0; background: rgba(0,0,0,0.58); backdrop-filter: blur(8px);
-  -webkit-backdrop-filter: blur(8px); z-index: 40;
+  position: fixed; inset: 0; background: rgba(7, 10, 16, 0.68); z-index: 40;
   display: flex; align-items: center; justify-content: center;
 }
 .settings-modal {
-  width: min(860px, calc(100vw - 32px)); height: min(620px, calc(100vh - 32px));
-  background: var(--canvas); border: 1px solid var(--border); border-radius: 16px;
+  width: min(860px, calc(100vw - 32px)); height: min(640px, calc(100vh - 32px));
+  background: var(--canvas); border: 1px solid var(--border); border-radius: 14px;
   display: flex; overflow: hidden; box-shadow: var(--shadow);
 }
-.settings-nav { width: 210px; background: var(--sidebar); border-right: 1px solid var(--hairline); padding: 18px 12px; display: flex; flex-direction: column; gap: 4px; }
-.settings-nav button { text-align: left; padding: 9px 12px; border-radius: 8px; font-size: 13.5px; font-weight: 600; color: var(--text-secondary); }
-.settings-nav button.active { background: var(--active); color: var(--text-primary); }
-.settings-nav button:hover:not(.active) { background: var(--hover); }
-.settings-content { flex: 1; padding: 24px 28px; overflow-y: auto; position: relative; }
+.settings-nav { width: 214px; background: var(--sidebar); border-right: 1px solid var(--hairline); padding: 18px 12px; display: flex; flex-direction: column; gap: 4px; }
+.settings-nav button { text-align: left; padding: 9px 14px; border-radius: 8px; font-size: 13.5px; font-weight: 500; color: var(--text-secondary); }
+.settings-nav button.active { background: var(--active); color: var(--text-primary); font-weight: 600; }
+.settings-nav button:hover:not(.active) { background: var(--hover); color: var(--text-primary); }
+.settings-content { flex: 1; padding: 26px 32px; overflow-y: auto; position: relative; }
+.settings-content h2 { font-size: 20px; font-weight: 600; line-height: 1.15; margin-bottom: 14px; }
+.settings-section-title { font-size: 12px; font-weight: 600; color: var(--text-muted); margin-top: 22px; margin-bottom: 8px; }
+.danger-zone {
+  margin-top: 32px; padding: 16px 20px; border-radius: 10px;
+  border: 1px solid rgba(217, 83, 83, 0.32); background: rgba(217, 83, 83, 0.06);
+}
+.danger-zone h3 { font-size: 14.5px; font-weight: 600; color: var(--danger); margin-bottom: 4px; }
+.danger-zone p { font-size: 13px; color: var(--text-secondary); line-height: 1.48; margin-bottom: 12px; }
+.btn-danger {
+  padding: 8px 18px; border-radius: 8px; background: var(--danger); color: var(--on-danger);
+  font-size: 13px; font-weight: 600; transition: opacity 140ms;
+}
+.btn-danger:hover { opacity: 0.9; }
 .pill-row { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 8px; }
 .opt-btn {
-  padding: 8px 14px; border-radius: 8px; background: var(--surface); border: 1px solid var(--border);
+  padding: 8px 18px; border-radius: 8px; background: var(--surface); border: 1px solid var(--border);
   font-size: 13px; font-weight: 600; color: var(--text-primary); transition: background 140ms, border-color 140ms;
 }
 .opt-btn:hover:not(.active) { background: var(--hover); }
-.opt-btn.active { background: var(--accent); border-color: var(--accent); color: #fff; }
+.opt-btn.active { background: var(--accent); border-color: var(--accent); color: var(--on-accent); }
+.empty-state {
+  display: flex; flex-direction: column; align-items: flex-start; gap: 10px;
+  padding: 20px 14px; border-radius: 10px; background: var(--surface); border: 1px solid var(--hairline);
+  margin: 8px 2px;
+}
+.empty-state p { font-size: 13px; color: var(--text-secondary); line-height: 1.45; }
+.cookie-banner {
+  position: fixed; left: 12px; bottom: 12px; z-index: 25; width: min(248px, calc(100vw - 24px));
+  background: var(--floating); border: 1px solid var(--border); border-radius: 10px;
+  box-shadow: var(--shadow); padding: 12px 14px;
+}
+.cookie-banner p { font-size: 12.5px; color: var(--text-secondary); line-height: 1.48; margin-bottom: 12px; }
+.cookie-actions { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+.legal-prose { font-size: 13.5px; color: var(--text-secondary); line-height: 1.55; }
+.legal-prose h3 { font-size: 15px; font-weight: 600; color: var(--text-primary); margin-top: 20px; margin-bottom: 6px; }
+.legal-prose p { margin-bottom: 8px; }
 
 .popover {
   position: fixed; z-index: 45; background: var(--floating); border: 1px solid var(--border);
@@ -640,8 +696,7 @@ button { cursor: pointer; border: none; background: transparent; }
   }
   .sidebar.mobile-open { transform: translateX(0); }
   .mobile-drawer-bg {
-    display: block; position: fixed; inset: 0; background: rgba(0,0,0,0.52);
-    backdrop-filter: blur(4px); z-index: 30;
+    display: block; position: fixed; inset: 0; background: rgba(7, 10, 16, 0.64); z-index: 30;
   }
   .main { width: 100%; }
   .topbar { padding: 0 12px !important; }
@@ -799,6 +854,11 @@ button { cursor: pointer; border: none; background: transparent; }
     groupBusy: false,
     showAddMember: false,
     profileView: null,    // { uid, name, x, y }
+    authConsent: false,
+    legalModal: null,     // null | 'privacy' | 'terms' | 'cookies'
+    confirmDeleteAccount: false,
+    deletingAccount: false,
+    cookieConsent: localStorage.getItem('wl_consent') || '',
     incomingCall: null,
   };
 
@@ -1373,38 +1433,63 @@ button { cursor: pointer; border: none; background: transparent; }
       root.innerHTML = `
         <div class="auth-wrap">
           <form class="auth-card" id="auth-form">
+            <div class="auth-brand"><span class="auth-brand-dot"></span>Wireline</div>
             <h1>${state.authTab === 'login' ? 'Sign in to Wireline' : 'Create your account'}</h1>
-            <div class="auth-sub">Private chats, voice calls & screen sharing — works everywhere.</div>
-            <label class="field-label">EMAIL</label>
-            <input class="text-input" id="auth-email" type="email" required placeholder="you@example.com" value="${esc(state.authEmail || '')}" />
-            ${state.authTab === 'register' ? `<label class="field-label">USERNAME</label><input class="text-input" id="auth-user" required placeholder="Username" value="${esc(state.authUser || '')}" />` : ''}
-            <label class="field-label">PASSWORD</label>
-            <input class="text-input" id="auth-pass" type="password" required placeholder="${state.authTab === 'register' ? '8+ characters' : ''}" />
-            <button class="btn-primary" type="submit" ${state.busy ? 'disabled' : ''}>${state.authTab === 'login' ? 'Sign In' : 'Create Account'}</button>
-            ${state.notice ? `<div class="notice ${state.noticeErr ? 'err' : ''}">${esc(state.notice)}</div>` : ''}
+            <div class="auth-sub">${state.authTab === 'login' ? 'Private messages, voice calls, and screen sharing across desktop and web.' : 'Only your email, username, and password are required. No phone number or profile data collected.'}</div>
+            <label class="field-label" for="auth-email">Email</label>
+            <input class="text-input" id="auth-email" type="email" autocomplete="email" required placeholder="you@example.com" value="${esc(state.authEmail || '')}" />
+            ${state.authTab === 'register' ? `<label class="field-label" for="auth-user">Username</label><input class="text-input" id="auth-user" autocomplete="username" required placeholder="2–32 characters" value="${esc(state.authUser || '')}" />` : ''}
+            <label class="field-label" for="auth-pass">Password</label>
+            <input class="text-input" id="auth-pass" type="password" autocomplete="${state.authTab === 'register' ? 'new-password' : 'current-password'}" required placeholder="${state.authTab === 'register' ? 'At least 8 characters' : 'Enter your password'}" />
+            ${state.authTab === 'register' ? `
+              <label class="consent-row">
+                <input type="checkbox" id="auth-consent" ${state.authConsent ? 'checked' : ''} />
+                <span>I confirm I am at least 13 years old and agree to the <a href="#" data-open-legal="terms">Terms of service</a> and <a href="#" data-open-legal="privacy">Privacy policy</a>.</span>
+              </label>` : ''}
+            <button class="btn-primary" type="submit" ${state.busy || (state.authTab === 'register' && !state.authConsent) ? 'disabled' : ''}>${state.authTab === 'login' ? 'Sign in' : 'Create account'}</button>
+            ${state.notice ? `<div class="notice ${state.noticeErr ? 'err' : ''}" role="alert">${esc(state.notice)}</div>` : ''}
             <div class="auth-footer">
               ${state.authTab === 'login'
-                ? 'New here? <a id="auth-switch">Create an account</a>'
-                : 'Already have an account? <a id="auth-switch">Sign in</a>'}
+                ? 'New here? <a href="#" id="auth-switch">Create account</a>'
+                : 'Already have an account? <a href="#" id="auth-switch">Sign in</a>'}
             </div>
           </form>
-        </div>`;
-      document.getElementById('auth-switch').onclick = () => { state.authTab = state.authTab === 'login' ? 'register' : 'login'; state.notice = ''; render(); };
+          <footer class="legal-foot">
+            <button type="button" data-open-legal="privacy">Privacy policy</button>
+            <button type="button" data-open-legal="terms">Terms of service</button>
+            <button type="button" data-open-legal="cookies">Storage &amp; cookies</button>
+            <span>Wireline · support@wireline.app</span>
+          </footer>
+        </div>
+        ${state.legalModal ? renderLegalModal() : ''}
+        ${!state.cookieConsent ? renderCookieBanner() : ''}`;
+      document.getElementById('auth-switch').onclick = (e) => { e.preventDefault(); state.authTab = state.authTab === 'login' ? 'register' : 'login'; state.authConsent = false; state.notice = ''; render(); };
+      const consentBox = document.getElementById('auth-consent');
+      if (consentBox) consentBox.onchange = (e) => {
+        state.authConsent = e.target.checked;
+        const btn = document.querySelector('#auth-form button[type="submit"]');
+        if (btn) btn.disabled = state.busy || !state.authConsent;
+      };
+      bindLegalAndCookieEvents();
       document.getElementById('auth-form').onsubmit = async (e) => {
         e.preventDefault();
+        if (state.authTab === 'register' && !state.authConsent) {
+          state.notice = 'Please confirm age (13+) and accept the Terms of service and Privacy policy.';
+          state.noticeErr = true; render(); return;
+        }
         const email = document.getElementById('auth-email').value.trim();
         const username = state.authTab === 'register' ? (document.getElementById('auth-user')?.value.trim() || '') : '';
         const password = document.getElementById('auth-pass').value;
         state.authEmail = email;
         state.authUser = username;
-        state.busy = true; state.notice = 'Working...'; state.noticeErr = false; render();
+        state.busy = true; state.notice = 'Signing in...'; state.noticeErr = false; render();
         try {
           if (state.authTab === 'register') {
             await api('/api/register', { method: 'POST', body: JSON.stringify({ email, username, password }) });
           }
           const resp = await api('/api/login', { method: 'POST', body: JSON.stringify({ email, password }) });
           state.session = resp; localStorage.setItem('wl_session', JSON.stringify(resp));
-          state.authEmail = ''; state.authUser = '';
+          state.authEmail = ''; state.authUser = ''; state.authConsent = false;
           state.busy = false; state.notice = ''; connectWs(); render();
         } catch (err) {
           state.busy = false; state.notice = err.message; state.noticeErr = true; render();
@@ -1453,11 +1538,11 @@ button { cursor: pointer; border: none; background: transparent; }
                 <div class="popover new-menu ${animNewMenu ? 'modal-enter' : ''}" id="new-chat-menu" onclick="event.stopPropagation()">
                   <button class="menu-item" id="act-new-group">
                     <span class="mi-ico">${SVG.users}</span>
-                    <span>New Group Chat<small>Chat & call with friends</small></span>
+                    <span>New group chat<small>Chat &amp; call with friends</small></span>
                   </button>
                   <button class="menu-item" id="act-new-dm">
                     <span class="mi-ico">${SVG.chat}</span>
-                    <span>New Direct Message<small>Message a friend 1-on-1</small></span>
+                    <span>New direct message<small>Message a friend 1-on-1</small></span>
                   </button>
                 </div>` : ''}
             </div>
@@ -1482,7 +1567,7 @@ button { cursor: pointer; border: none; background: transparent; }
                   </div>
                   ${callUsers.length ? `<span class="pill-badge green" style="gap:3px">${SVG.phone} Call</span>` : (un ? `<span class="pill-badge">${un}</span>` : '')}
                 </div>`;
-              }).join('') : `<div style="text-align:center;padding:28px 0;color:var(--text-muted);font-size:13px">No conversations yet</div>`}
+              }).join('') : `<div class="empty-state"><p>No conversations yet. Add a friend to start messaging or calling.</p><button class="opt-btn active" id="btn-empty-add-friend">Add your first friend</button></div>`}
             </div>
           </div>
 
@@ -1516,6 +1601,8 @@ button { cursor: pointer; border: none; background: transparent; }
       ${state.showCreateGroup ? renderCreateGroupModal(animCreateGroup) : ''}
       ${state.showAddMember && activeCh?.kind === 'group' ? renderAddMemberModal(activeCh, animAddMember) : ''}
       ${state.profileView ? renderUserProfileCard(animProfileView) : ''}
+      ${state.legalModal ? renderLegalModal() : ''}
+      ${!state.cookieConsent ? renderCookieBanner() : ''}
     `;
 
     bindEvents(activeCh);
@@ -1572,9 +1659,9 @@ button { cursor: pointer; border: none; background: transparent; }
 
       return `${sep}<div class="msg-row ${mine ? 'mine' : 'theirs'} ${grouped ? 'grouped' : ''} ${newCls}" style="${!grouped && i > 0 ? 'margin-top:10px' : ''}">
         <div class="hover-bar">
-          <button data-open-em="${m.id}" title="React">${SVG.smile}</button>
-          <button data-reply="${m.id}" title="Reply">${SVG.reply}</button>
-          ${mine ? `<button data-edit="${m.id}" title="Edit">${SVG.edit}</button><button class="del" data-del="${m.id}" title="Delete">${SVG.trash}</button>` : ''}
+          <button data-open-em="${m.id}" title="React" aria-label="Add reaction">${SVG.smile}</button>
+          <button data-reply="${m.id}" title="Reply" aria-label="Reply to message">${SVG.reply}</button>
+          ${mine ? `<button data-edit="${m.id}" title="Edit" aria-label="Edit message">${SVG.edit}</button><span class="hover-sep"></span><button class="del" data-del="${m.id}" title="Delete message" aria-label="Delete message">${SVG.trash}</button>` : ''}
         </div>
         <div class="msg-gutter">
           ${grouped ? `<span class="msg-hover-ts">${fmtTime(m.created_at)}</span>` : `<span class="profile-trigger" data-view-profile="${m.user_id}" data-view-name="${esc(m.username)}">${avatarHtml(m.user_id, m.username, 36, mine)}</span>`}
@@ -1663,12 +1750,12 @@ button { cursor: pointer; border: none; background: transparent; }
             </div>
             <div class="call-stage-body" style="flex-direction:column;position:relative">
               ${focused && !state.streamMinimized ? `
-                <img id="live-screen-img" data-stream="${fid}" class="screen-view" style="max-height:calc(100% - ${otherStreams.length ? 112 : 34}px)" src="${focused.src}" />
+                <img id="live-screen-img" data-stream="${fid}" class="screen-view" alt="${esc(focused.name)}'s shared screen" style="max-height:calc(100% - ${otherStreams.length ? 112 : 34}px)" src="${focused.src}" />
                 ${otherStreams.length ? `
                   <div class="stream-thumbs">
                     ${otherStreams.map(([sid, s]) => `
                       <button class="stream-thumb" data-focus-stream="${sid}" title="Switch to ${esc(s.name)}'s screen">
-                        <img data-stream="${sid}" src="${s.src}" />
+                        <img data-stream="${sid}" src="${s.src}" alt="${esc(s.name)}'s stream preview" />
                         <span class="live-pill">LIVE</span>
                         <span class="stream-thumb-name">${sid === me.user_id ? 'You' : esc(s.name)}</span>
                       </button>`).join('')}
@@ -1682,7 +1769,7 @@ button { cursor: pointer; border: none; background: transparent; }
                 </div>
                 ${focused && state.streamMinimized ? `
                   <div id="pip-expand" title="Click to expand stream" style="position:absolute;right:14px;bottom:6px;width:132px;height:74px;border-radius:8px;overflow:hidden;border:1.5px solid var(--accent);cursor:pointer;background:#000">
-                    <img id="live-screen-pip" data-stream="${fid}" src="${focused.src}" style="width:100%;height:100%;object-fit:contain" />
+                    <img id="live-screen-pip" data-stream="${fid}" src="${focused.src}" alt="${esc(focused.name)}'s minimized stream" style="width:100%;height:100%;object-fit:contain" />
                     <span class="live-pill" style="position:absolute;top:4px;left:4px;font-size:8.5px;padding:1px 6px">LIVE</span>
                   </div>` : ''}
               `}
@@ -1790,7 +1877,7 @@ button { cursor: pointer; border: none; background: transparent; }
                     <button class="circle-act" data-call-dm="${f.user_id}" title="Call">${SVG.phone}</button>
                   `}
                 </div>
-              </div>`).join('') : `<div style="text-align:center;padding:56px 0;color:var(--text-muted)">Nothing here yet.</div>`}
+              </div>`).join('') : `<div class="empty-state" style="margin-top:16px"><p>No people in this list yet.</p><button class="opt-btn active" id="btn-people-empty-add">Add a friend</button></div>`}
           `}
         </div>
       </div>`;
@@ -1818,63 +1905,152 @@ button { cursor: pointer; border: none; background: transparent; }
 
   function renderSettings(animate = false) {
     const me = state.session;
-    return `<div class="backdrop" id="settings-backdrop">
+    return `<div class="backdrop" id="settings-backdrop" role="dialog" aria-modal="true" aria-label="Settings">
       <div class="settings-modal ${animate ? 'modal-enter' : ''}" onclick="event.stopPropagation()">
         <div class="settings-nav">
-          <div class="sec-label" style="padding:4px 10px 8px">SETTINGS</div>
-          <button class="${state.settingsTab==='account'?'active':''}" data-stab="account">My Account</button>
+          <div class="sec-label" style="padding:4px 12px 8px">Settings</div>
+          <button class="${state.settingsTab==='account'?'active':''}" data-stab="account">My account</button>
           <button class="${state.settingsTab==='appearance'?'active':''}" data-stab="appearance">Appearance</button>
-          <button class="${state.settingsTab==='voice'?'active':''}" data-stab="voice">Audio & Devices</button>
-          <button style="margin-top:auto;color:var(--danger)" id="set-logout">Log Out</button>
+          <button class="${state.settingsTab==='voice'?'active':''}" data-stab="voice">Audio &amp; devices</button>
+          <button class="${state.settingsTab==='legal'?'active':''}" data-stab="legal">Privacy &amp; legal</button>
+          <button style="margin-top:auto;color:var(--danger)" id="set-logout">Log out</button>
         </div>
         <div class="settings-content">
-          <button class="icon-btn" id="close-settings" style="position:absolute;top:16px;right:16px">${SVG.x}</button>
+          <button class="icon-btn" id="close-settings" aria-label="Close settings" style="position:absolute;top:16px;right:16px">${SVG.x}</button>
           ${state.settingsTab === 'account' ? `
-            <h2 style="font-size:20px;margin-bottom:16px">My Account</h2>
-            <div style="display:flex;align-items:center;gap:16px;padding:16px;border-radius:12px;background:var(--surface);border:1px solid var(--border)">
+            <h2>My account</h2>
+            <div style="display:flex;align-items:center;gap:16px;padding:18px 20px;border-radius:11px;background:var(--surface);border:1px solid var(--border)">
               ${avatarHtml(me.user_id, me.username, 64, true)}
               <div>
                 <div style="font-size:17px;font-weight:600">${esc(me.username)}</div>
                 <div style="font-size:13px;color:var(--text-secondary);margin-bottom:10px">${esc(me.email)}</div>
                 <label class="opt-btn active" style="display:inline-block;cursor:pointer">
-                  Upload Profile Picture
+                  Upload profile picture
                   <input type="file" id="set-avatar-file" accept="image/png,image/jpeg,image/webp" style="display:none" />
                 </label>
-                <div style="font-size:11.5px;color:var(--text-muted);margin-top:6px">Circular crop · PNG transparency supported</div>
+                <div style="font-size:12px;color:var(--text-muted);margin-top:6px">Circular crop · PNG transparency supported</div>
               </div>
             </div>
-          ` : state.settingsTab === 'appearance' ? `
-            <h2 style="font-size:20px;margin-bottom:16px">Appearance</h2>
-            <div class="sec-label">THEME</div>
-            <div class="pill-row">
-              <button class="opt-btn ${state.prefs.theme==='dark'?'active':''}" data-set-theme="dark">Midnight Dark</button>
-              <button class="opt-btn ${state.prefs.theme==='light'?'active':''}" data-set-theme="light">Daylight Light</button>
+            <div class="danger-zone">
+              <h3>Delete account and personal data</h3>
+              <p>Permanently removes your account, messages, avatar, friend links, and login security records from Wireline. This cannot be undone.</p>
+              ${state.confirmDeleteAccount ? `
+                <div class="pill-row">
+                  <button class="opt-btn" id="btn-cancel-del-acct">Cancel</button>
+                  <button class="btn-danger" id="btn-confirm-del-acct" ${state.deletingAccount ? 'disabled' : ''}>${state.deletingAccount ? 'Deleting...' : 'Permanently delete my account'}</button>
+                </div>` : `
+                <button class="btn-danger" id="btn-start-del-acct">Delete account &amp; data</button>`}
             </div>
-            <div class="sec-label" id="font-size-label" style="margin-top:18px">FONT SIZE (${state.prefs.fontSize}px)</div>
-            <input type="range" min="12" max="20" value="${state.prefs.fontSize}" id="font-slider" style="margin-top:8px;width:220px" />
-          ` : `
-            <h2 style="font-size:20px;margin-bottom:16px">Audio & Devices</h2>
-            <div class="sec-label">MICROPHONE (INPUT)</div>
-            <select class="text-input" id="sel-mic" style="margin-top:6px;max-width:360px">
-              <option value="">System Default</option>
+          ` : state.settingsTab === 'appearance' ? `
+            <h2>Appearance</h2>
+            <div class="settings-section-title">Theme</div>
+            <div class="pill-row">
+              <button class="opt-btn ${state.prefs.theme==='dark'?'active':''}" data-set-theme="dark">Dark mode</button>
+              <button class="opt-btn ${state.prefs.theme==='light'?'active':''}" data-set-theme="light">Light mode</button>
+            </div>
+            <div class="settings-section-title" id="font-size-label">Font size (${state.prefs.fontSize}px)</div>
+            <input type="range" min="12" max="20" value="${state.prefs.fontSize}" id="font-slider" aria-label="Chat font size" style="margin-top:6px;width:220px" />
+          ` : state.settingsTab === 'voice' ? `
+            <h2>Audio &amp; devices</h2>
+            <label class="field-label" for="sel-mic">Microphone (input)</label>
+            <select class="text-input" id="sel-mic" style="max-width:360px">
+              <option value="">System default</option>
               ${(state.mics || []).map(d => `<option value="${esc(d.deviceId)}" ${state.prefs.micId===d.deviceId?'selected':''}>${esc(d.label || 'Microphone')}</option>`).join('')}
             </select>
-            <div class="sec-label" style="margin-top:16px">SPEAKERS / HEADPHONES (OUTPUT)</div>
-            <select class="text-input" id="sel-spk" style="margin-top:6px;max-width:360px">
-              <option value="">System Default</option>
+            <label class="field-label" for="sel-spk">Speakers or headphones (output)</label>
+            <select class="text-input" id="sel-spk" style="max-width:360px">
+              <option value="">System default</option>
               ${(state.speakers || []).map(d => `<option value="${esc(d.deviceId)}" ${state.prefs.spkId===d.deviceId?'selected':''}>${esc(d.label || 'Speaker')}</option>`).join('')}
             </select>
-            <div class="sec-label" style="margin-top:18px">APP SOUND EFFECTS</div>
+            <div class="settings-section-title">App sound effects</div>
             <div class="pill-row">
-              <button class="opt-btn ${state.prefs.sounds?'active':''}" data-set-sfx="1">Sounds On</button>
-              <button class="opt-btn ${!state.prefs.sounds?'active':''}" data-set-sfx="0">Sounds Off</button>
-              <button class="opt-btn" id="btn-test-sfx">Test Sound</button>
+              <button class="opt-btn ${state.prefs.sounds?'active':''}" data-set-sfx="1">Sounds on</button>
+              <button class="opt-btn ${!state.prefs.sounds?'active':''}" data-set-sfx="0">Sounds off</button>
+              <button class="opt-btn" id="btn-test-sfx">Test sound</button>
             </div>
-            <div style="margin-top:14px;font-size:12px;color:var(--text-muted)">Call & stream settings (Mute, Deafen, 480p/720p/1080p, 15/30/60 FPS) live directly inside the Call panel.</div>
+            <p style="margin-top:16px;font-size:12.5px;color:var(--text-muted);line-height:1.48">Call and screen-share controls (mute, deafen, 480p/720p/1080p, 15/30/60 FPS) live directly inside the Call panel.</p>
+          ` : `
+            <h2>Privacy &amp; legal</h2>
+            <div class="legal-prose">
+              <h3>Data we collect</h3>
+              <p>Wireline stores only what is needed to run your chats and calls: your email, username, hashed password (via Neon Auth), profile picture, messages, friend links, and hashed IP addresses for login rate-limiting and session protection.</p>
+              <h3>No third-party tracking</h3>
+              <p>Wireline loads zero third-party advertising SDKs, analytics trackers, or external font/icon CDNs. Voice and screen frames are relayed live and never recorded.</p>
+              <h3>Storage &amp; cookies</h3>
+              <p>We use browser local storage solely to keep you signed in and remember your theme, audio device, and font preferences. Current preference: <strong>${esc(state.cookieConsent || 'not set')}</strong>.</p>
+              <div class="pill-row" style="margin-top:8px">
+                <button class="opt-btn" id="btn-reset-consent">Change storage preference</button>
+              </div>
+              <h3>Terms &amp; contact</h3>
+              <p>You must be at least 13 years old to use Wireline. Please respect other members and do not abuse the relay service. Wireline is free to use with no hidden fees. Support: <strong>support@wireline.app</strong>.</p>
+            </div>
           `}
         </div>
       </div>
     </div>`;
+  }
+
+  function renderLegalModal() {
+    const title = state.legalModal === 'terms' ? 'Terms of service' : state.legalModal === 'cookies' ? 'Storage & cookies' : 'Privacy policy';
+    return `<div class="backdrop" id="legal-backdrop" role="dialog" aria-modal="true" aria-label="${title}">
+      <div class="group-modal" style="width:min(520px, calc(100vw - 24px))" onclick="event.stopPropagation()">
+        <div class="gm-hdr">
+          <div class="gm-title">${title}</div>
+          <button class="icon-btn" id="close-legal" aria-label="Close dialog">${SVG.x}</button>
+        </div>
+        <div class="legal-prose" style="overflow-y:auto;max-height:60vh;padding-right:4px">
+          ${state.legalModal === 'terms' ? `
+            <p>By creating a Wireline account, you confirm that you are at least 13 years old (or have parental consent where required by local law).</p>
+            <h3>Acceptable use</h3>
+            <p>Do not use Wireline for harassment, spam, illegal content, or automated attacks against the relay server. Accounts that violate these rules may be suspended.</p>
+            <h3>Pricing &amp; cancellations</h3>
+            <p>Wireline is currently free to use with no subscription fees or hidden charges. You may delete your account and all associated data at any time from Settings &rarr; My account.</p>
+          ` : state.legalModal === 'cookies' ? `
+            <p>Wireline does not use advertising cookies or third-party tracking scripts.</p>
+            <h3>Essential local storage</h3>
+            <p>Your browser stores your signed-in session token (<code>wl_session</code>) so you stay logged in between refreshes.</p>
+            <h3>Optional preferences</h3>
+            <p>If accepted, we also store your dark/light theme, font size, and audio device choices (<code>wl_prefs</code>) locally on your device.</p>
+          ` : `
+            <p>Wireline collects only the minimum data needed to deliver private messaging, voice calls, and screen sharing.</p>
+            <h3>What we store</h3>
+            <p>Email address, username, securely hashed authentication credentials, profile picture, chat messages, friend/group memberships, and one-way hashed IP fingerprints for brute-force &amp; session security.</p>
+            <h3>Your data rights</h3>
+            <p>You can permanently delete your account and all associated personal data at any time under <strong>Settings &rarr; My account &rarr; Delete account &amp; data</strong>, or email <strong>support@wireline.app</strong>.</p>
+          `}
+        </div>
+        <div class="gm-actions">
+          <button class="opt-btn active" id="ok-legal">Close</button>
+        </div>
+      </div>
+    </div>`;
+  }
+
+  function renderCookieBanner() {
+    return `<div class="cookie-banner" role="region" aria-label="Storage preferences">
+      <p>Wireline uses local storage for your login session and theme preferences — zero third-party ad or analytics trackers. <button type="button" data-open-legal="cookies" style="color:var(--text-link);text-decoration:underline;font-size:12.5px">Details</button></p>
+      <div class="cookie-actions">
+        <button class="opt-btn active" id="btn-cookie-accept">Accept storage</button>
+        <button class="opt-btn" id="btn-cookie-essential">Essential only</button>
+      </div>
+    </div>`;
+  }
+
+  function bindLegalAndCookieEvents() {
+    const q = id => document.getElementById(id);
+    document.querySelectorAll('[data-open-legal]').forEach(el => el.onclick = (e) => {
+      e.preventDefault(); e.stopPropagation();
+      state.legalModal = el.dataset.openLegal; render();
+    });
+    if (q('legal-backdrop')) q('legal-backdrop').onclick = () => { state.legalModal = null; render(); };
+    if (q('close-legal')) q('close-legal').onclick = () => { state.legalModal = null; render(); };
+    if (q('ok-legal')) q('ok-legal').onclick = () => { state.legalModal = null; render(); };
+    if (q('btn-cookie-accept')) q('btn-cookie-accept').onclick = () => {
+      state.cookieConsent = 'accepted'; localStorage.setItem('wl_consent', 'accepted'); render();
+    };
+    if (q('btn-cookie-essential')) q('btn-cookie-essential').onclick = () => {
+      state.cookieConsent = 'essential'; localStorage.setItem('wl_consent', 'essential'); render();
+    };
   }
 
   function renderCreateGroupModal(animate = false) {
@@ -2203,6 +2379,27 @@ button { cursor: pointer; border: none; background: transparent; }
     if (q('sel-mic')) q('sel-mic').onchange = e => { state.prefs.micId = e.target.value; savePrefs(); SFX.click(); };
     if (q('sel-spk')) q('sel-spk').onchange = e => { state.prefs.spkId = e.target.value; savePrefs(); SFX.click(); };
     if (q('btn-test-sfx')) q('btn-test-sfx').onclick = () => SFX.callJoin();
+    if (q('btn-empty-add-friend')) q('btn-empty-add-friend').onclick = () => { state.selectedChannel = null; state.peopleTab = 'add'; SFX.click(); render(); };
+    if (q('btn-people-empty-add')) q('btn-people-empty-add').onclick = () => { state.peopleTab = 'add'; SFX.click(); render(); };
+    if (q('btn-start-del-acct')) q('btn-start-del-acct').onclick = () => { state.confirmDeleteAccount = true; render(); };
+    if (q('btn-cancel-del-acct')) q('btn-cancel-del-acct').onclick = () => { state.confirmDeleteAccount = false; render(); };
+    if (q('btn-confirm-del-acct')) q('btn-confirm-del-acct').onclick = async () => {
+      if (state.deletingAccount) return;
+      state.deletingAccount = true; render();
+      try {
+        await api('/api/account', { method: 'DELETE' });
+        state.deletingAccount = false; state.confirmDeleteAccount = false;
+        signOut('Your account and personal data have been permanently deleted.');
+      } catch (err) {
+        state.deletingAccount = false; state.confirmDeleteAccount = false;
+        pushToast('Deletion failed', err.message || 'Could not delete account', null);
+        render();
+      }
+    };
+    if (q('btn-reset-consent')) q('btn-reset-consent').onclick = () => {
+      state.cookieConsent = ''; localStorage.removeItem('wl_consent'); render();
+    };
+    bindLegalAndCookieEvents();
   }
 
   document.addEventListener('click', () => {

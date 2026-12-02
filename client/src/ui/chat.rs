@@ -1215,7 +1215,7 @@ impl SkyApp {
                                     );
                                 }
                                 let bar_btns = if mine { 4 } else { 2 };
-                                let bar_w = (bar_btns as f32) * 30.0 + 8.0;
+                                let bar_w = (bar_btns as f32) * 30.0 + if mine { 16.0 } else { 8.0 };
                                 let bar_x = row_rect.right() - bar_w - 24.0;
                                 let bar_rect = Rect::from_min_size(
                                     egui::pos2(
@@ -1323,7 +1323,15 @@ impl SkyApp {
                                             Some((message.id, message.content.clone()));
                                     }
 
-                                    bx += 30.0;
+                                    bx += 38.0;
+                                    // Separate Delete visually from Edit to prevent accidental clicks
+                                    ui.painter().line_segment(
+                                        [
+                                            egui::pos2(bx - 19.0, by - 7.0),
+                                            egui::pos2(bx - 19.0, by + 7.0),
+                                        ],
+                                        p.border_stroke(),
+                                    );
                                     let r4 = Rect::from_center_size(
                                         egui::pos2(bx, by),
                                         egui::vec2(26.0, 24.0),

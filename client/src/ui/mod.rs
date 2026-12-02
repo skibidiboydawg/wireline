@@ -110,6 +110,7 @@ pub struct SkyApp {
     pub(crate) register_email: String,
     pub(crate) register_username: String,
     pub(crate) register_password: String,
+    pub(crate) register_consent: bool,
     pub(crate) verify_email: String,
     pub(crate) verify_code: String,
     pub(crate) busy: bool,
@@ -202,6 +203,8 @@ pub struct SkyApp {
     pub(crate) group_modal_error: String,
     pub(crate) group_busy: bool,
     pub(crate) show_add_member_modal: bool,
+    pub(crate) confirm_delete_account: bool,
+    pub(crate) deleting_account: bool,
 
     pub(crate) voice_participants_seen: HashSet<i64>,
     pub(crate) skip_join_chimes: bool,
@@ -241,6 +244,7 @@ impl SkyApp {
             register_email: String::new(),
             register_username: String::new(),
             register_password: String::new(),
+            register_consent: false,
             verify_email: String::new(),
             verify_code: String::new(),
             busy: false,
@@ -327,6 +331,8 @@ impl SkyApp {
             group_modal_error: String::new(),
             group_busy: false,
             show_add_member_modal: false,
+            confirm_delete_account: false,
+            deleting_account: false,
             voice_participants_seen: HashSet::new(),
             skip_join_chimes: false,
             call_started_at: None,
@@ -1274,6 +1280,28 @@ impl SkyApp {
         });
     }
 
+    pub(crate) fn submit_delete_account(&mut self) {
+        let Some(token) = self.token.clone() else {
+            return;
+        };
+        if self.deleting_account {
+            return;
+        }
+        self.deleting_account = true;
+        let api = self.api();
+        let tx = self.events_tx.clone();
+        self.rt.spawn(async move {
+            match api.delete_account(&token).await {
+                Ok(_) => {
+                    let _ = tx.send(UiEvent::AccountDeleted);
+                }
+                Err(e) => {
+                    let _ = tx.send(UiEvent::Error(e));
+                }
+            }
+        });
+    }
+
     fn drain_events(&mut self, ctx: &Context) {
         let mut latest_screen_frames: HashMap<i64, (String, u32, u32, Vec<u8>)> = HashMap::new();
         while let Ok(event) = self.events_rx.try_recv() {
@@ -1608,6 +1636,7 @@ impl SkyApp {
                     self.busy = false;
                     self.friend_busy = false;
                     self.group_busy = false;
+                    self.deleting_account = false;
                     self.loading_older = false;
                     if error.starts_with("HTTP 401") && self.page == Page::Main {
                         self.sign_out();
@@ -1621,6 +1650,13 @@ impl SkyApp {
                         }
                         self.notice = error;
                     }
+                }
+                UiEvent::AccountDeleted => {
+                    self.deleting_account = false;
+                    self.confirm_delete_account = false;
+                    self.show_settings_modal = false;
+                    self.sign_out();
+                    self.notice = "Your account and personal data have been permanently deleted.".into();
                 }
                 UiEvent::Disconnected => {
                     self.connected = false;

@@ -131,6 +131,7 @@ async fn main() {
         .route("/api/friends", get(friends::list))
         .route("/api/avatar", post(avatar::upload))
         .route("/api/avatar/{user_id}", get(avatar::get))
+        .route("/api/account", axum::routing::delete(auth::delete_account))
         .route("/ws", get(hub::ws_handler))
         .layer(CorsLayer::permissive())
         .with_state(state);

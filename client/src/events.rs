@@ -84,6 +84,7 @@ pub enum UiEvent {
     },
     Status(String),
     Error(String),
+    AccountDeleted,
     Disconnected,
     /// A WebSocket connection was re-established after a drop.
     Reconnected,

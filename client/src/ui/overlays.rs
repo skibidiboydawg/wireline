@@ -985,12 +985,12 @@ impl SkyApp {
                         if ui
                             .add(
                                 egui::Button::new(
-                                    theme::semibold("Upload Profile Picture", 13.0)
-                                        .color(Color32::WHITE),
+                                    theme::semibold("Upload profile picture", 13.0)
+                                        .color(p.own_bubble_text),
                                 )
                                 .fill(p.accent)
                                 .corner_radius(8.0)
-                                .min_size(egui::vec2(170.0, 32.0)),
+                                .min_size(egui::vec2(176.0, 34.0)),
                             )
                             .clicked()
                         {
@@ -1012,14 +1012,14 @@ impl SkyApp {
             self.play_sound(SoundEffect::UiClick);
         }
 
-        ui.add_space(16.0);
-        ui.label(theme::semibold("ABOUT ME", 11.0).color(p.text_muted));
+        ui.add_space(20.0);
+        ui.label(theme::semibold("About me", 12.5).color(p.text_secondary));
         ui.add_space(6.0);
         let bio_resp = egui::Frame::new()
             .fill(p.input_bg)
             .stroke(p.border_stroke())
-            .corner_radius(10.0)
-            .inner_margin(egui::Margin::same(10))
+            .corner_radius(9.0)
+            .inner_margin(egui::Margin::symmetric(12, 10))
             .show(ui, |ui| {
                 ui.add(
                     egui::TextEdit::multiline(&mut self.config.bio)
@@ -1033,23 +1033,104 @@ impl SkyApp {
         if bio_resp.changed() {
             self.config.save();
         }
+
+        ui.add_space(24.0);
+        ui.label(
+            RichText::new("Privacy & data · Zero third-party trackers · Support: support@wireline.app")
+                .size(11.5)
+                .color(p.text_muted),
+        );
+        ui.add_space(10.0);
+
+        // Danger zone kept visually separated far from primary profile controls
+        let mut do_delete = false;
+        egui::Frame::new()
+            .fill(p.danger.gamma_multiply(0.08))
+            .stroke(Stroke::new(1.0_f32, p.danger.gamma_multiply(0.35)))
+            .corner_radius(10.0)
+            .inner_margin(egui::Margin::symmetric(16, 14))
+            .show(ui, |ui| {
+                ui.set_width(ui.available_width());
+                ui.label(theme::semibold("Delete account and personal data", 14.0).color(p.danger));
+                ui.add_space(4.0);
+                ui.label(
+                    RichText::new("Permanently removes your account, messages, avatar, friend links, and login records. This cannot be undone.")
+                        .size(12.5)
+                        .color(p.text_secondary),
+                );
+                ui.add_space(10.0);
+                if self.confirm_delete_account {
+                    ui.horizontal(|ui| {
+                        if ui
+                            .add(
+                                egui::Button::new(
+                                    theme::semibold("Cancel", 13.0).color(p.text_primary),
+                                )
+                                .fill(p.surface)
+                                .stroke(p.border_stroke())
+                                .corner_radius(8.0)
+                                .min_size(egui::vec2(88.0, 32.0)),
+                            )
+                            .clicked()
+                        {
+                            self.confirm_delete_account = false;
+                        }
+                        let lbl = if self.deleting_account {
+                            "Deleting..."
+                        } else {
+                            "Permanently delete my account"
+                        };
+                        if ui
+                            .add_enabled(
+                                !self.deleting_account,
+                                egui::Button::new(
+                                    theme::semibold(lbl, 13.0)
+                                        .color(Color32::from_rgb(0xFE, 0xF2, 0xF2)),
+                                )
+                                .fill(p.danger)
+                                .corner_radius(8.0)
+                                .min_size(egui::vec2(210.0, 32.0)),
+                            )
+                            .clicked()
+                        {
+                            do_delete = true;
+                        }
+                    });
+                } else if ui
+                    .add(
+                        egui::Button::new(
+                            theme::semibold("Delete account & data", 13.0)
+                                .color(Color32::from_rgb(0xFE, 0xF2, 0xF2)),
+                        )
+                        .fill(p.danger)
+                        .corner_radius(8.0)
+                        .min_size(egui::vec2(174.0, 32.0)),
+                    )
+                    .clicked()
+                {
+                    self.confirm_delete_account = true;
+                }
+            });
+        if do_delete {
+            self.submit_delete_account();
+        }
     }
 
     fn ui_settings_appearance(&mut self, ctx: &Context, ui: &mut egui::Ui) {
         let p = theme::of(ctx);
         ui.label(theme::semibold("Appearance", 20.0).color(p.text_primary));
-        ui.add_space(16.0);
+        ui.add_space(18.0);
 
-        ui.label(theme::semibold("THEME", 11.0).color(p.text_muted));
+        ui.label(theme::semibold("Theme", 12.5).color(p.text_secondary));
         ui.add_space(6.0);
         let mut theme_changed = false;
         ui.horizontal(|ui| {
-            for (is_dark, label) in [(true, "Midnight Dark"), (false, "Daylight Light")] {
+            for (is_dark, label) in [(true, "Dark mode"), (false, "Light mode")] {
                 let active = self.config.dark_mode == is_dark;
                 if ui
                     .add(
                         egui::Button::new(theme::semibold(label, 13.0).color(if active {
-                            Color32::WHITE
+                            p.own_bubble_text
                         } else {
                             p.text_primary
                         }))
@@ -1060,7 +1141,7 @@ impl SkyApp {
                             p.border_stroke()
                         })
                         .corner_radius(8.0)
-                        .min_size(egui::vec2(128.0, 34.0)),
+                        .min_size(egui::vec2(132.0, 34.0)),
                     )
                     .clicked()
                 {
@@ -1071,11 +1152,11 @@ impl SkyApp {
             }
         });
 
-        ui.add_space(16.0);
-        ui.label(theme::semibold("MESSAGE STYLE", 11.0).color(p.text_muted));
+        ui.add_space(20.0);
+        ui.label(theme::semibold("Message layout", 12.5).color(p.text_secondary));
         ui.add_space(6.0);
         ui.horizontal(|ui| {
-            for (compact, label) in [(false, "Modern Bubbles"), (true, "Compact Feed")] {
+            for (compact, label) in [(false, "Studio feed"), (true, "Compact feed")] {
                 let active = self.config.compact_mode == compact;
                 if ui
                     .add(

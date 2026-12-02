@@ -869,6 +869,39 @@ pub async fn add_group_member(
     }))
 }
 
+/// `DELETE /api/account` — permanently deletes the authenticated user's account and personal data.
+pub async fn delete_account(
+    State(state): State<Arc<AppState>>,
+    headers: HeaderMap,
+) -> Result<Json<StatusResponse>, ApiError> {
+    let claims = bearer(&headers, &state.jwt_secret)?;
+    let _ = state.hub.leave_voice(claims.sub);
+    state.hub.online_users.remove(&claims.sub);
+    state.hub.friend_cache.remove(&claims.sub);
+
+    let former_friends = db::delete_user_account(&state.db, claims.sub)
+        .await
+        .map_err(internal)?;
+    if !former_friends.is_empty() {
+        state.hub.send(
+            hub::Scope::Users(former_friends.clone()),
+            None,
+            &WsServerMsg::FriendsUpdated,
+        );
+        state.hub.send(
+            hub::Scope::Users(former_friends),
+            None,
+            &WsServerMsg::ChannelsUpdated,
+        );
+    }
+    state.hub.broadcast_presence();
+
+    Ok(Json(StatusResponse {
+        ok: true,
+        message: "Account and personal data deleted.".to_string(),
+    }))
+}
+
 pub fn unix_now() -> i64 {
     SystemTime::now()
         .duration_since(UNIX_EPOCH)

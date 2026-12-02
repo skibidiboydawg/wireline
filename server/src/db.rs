@@ -895,3 +895,61 @@ pub async fn prune_storage(
 
     Ok((del_old + del_excess, auth_cleaned))
 }
+
+/// Permanently deletes a user's account and all associated personal data
+/// (messages, reactions, friendships, group memberships, trusted IPs, DM channels,
+/// avatar bytes, and best-effort Neon Auth identity rows).
+pub async fn delete_user_account(pool: &PgPool, user_id: i64) -> Result<Vec<i64>, sqlx::Error> {
+    let friends = accepted_friend_ids(pool, user_id).await.unwrap_or_default();
+
+    // Remove any DM channels belonging to this user.
+    let dm_rows = sqlx::query("SELECT id, name FROM channels WHERE kind = 'dm'")
+        .fetch_all(pool)
+        .await?;
+    for row in dm_rows {
+        let ch_id: i64 = row.get("id");
+        let name: String = row.get("name");
+        if let Some((a, b)) = dm_members(&name) {
+            if a == user_id || b == user_id {
+                let _ = sqlx::query("DELETE FROM channels WHERE id = $1")
+                    .bind(ch_id)
+                    .execute(pool)
+                    .await;
+            }
+        }
+    }
+
+    // Delete the user row (cascades messages, reactions, friendships, channel_members, user_trusted_ips).
+    let deleted = sqlx::query(
+        "DELETE FROM users WHERE id = $1 RETURNING email, neon_auth_user_id",
+    )
+    .bind(user_id)
+    .fetch_optional(pool)
+    .await?;
+
+    if let Some(row) = deleted {
+        let email: String = row.get("email");
+        let neon_id: Option<String> = row.try_get("neon_auth_user_id").ok().flatten();
+        // Best-effort cleanup in Neon Auth schema if present.
+        if let Some(nid) = neon_id {
+            let _ = sqlx::query(r#"DELETE FROM neon_auth.session WHERE "userId" = $1"#)
+                .bind(&nid)
+                .execute(pool)
+                .await;
+            let _ = sqlx::query(r#"DELETE FROM neon_auth.account WHERE "userId" = $1"#)
+                .bind(&nid)
+                .execute(pool)
+                .await;
+            let _ = sqlx::query(r#"DELETE FROM neon_auth."user" WHERE id = $1"#)
+                .bind(&nid)
+                .execute(pool)
+                .await;
+        }
+        let _ = sqlx::query(r#"DELETE FROM neon_auth."user" WHERE LOWER(email) = LOWER($1)"#)
+            .bind(&email)
+            .execute(pool)
+            .await;
+    }
+
+    Ok(friends)
+}

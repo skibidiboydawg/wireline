@@ -355,14 +355,43 @@ impl SkyApp {
                                             })
                                             .collect();
                                         if visible_dms.is_empty() {
-                                            ui.add_space(32.0);
-                                            ui.vertical_centered(|ui| {
-                                                ui.label(
-                                                    RichText::new("No conversations yet")
-                                                        .size(13.0)
-                                                        .color(p.text_muted),
-                                                );
-                                            });
+                                            ui.add_space(12.0);
+                                            egui::Frame::new()
+                                                .fill(p.surface)
+                                                .stroke(p.hairline_stroke())
+                                                .corner_radius(9.0)
+                                                .inner_margin(egui::Margin::symmetric(12, 14))
+                                                .show(ui, |ui| {
+                                                    ui.set_width(ui.available_width());
+                                                    ui.label(
+                                                        RichText::new("No conversations yet.")
+                                                            .size(13.0)
+                                                            .color(p.text_secondary),
+                                                    );
+                                                    ui.add_space(8.0);
+                                                    if ui
+                                                        .add(
+                                                            egui::Button::new(
+                                                                theme::semibold(
+                                                                    "Add your first friend",
+                                                                    12.5,
+                                                                )
+                                                                .color(p.own_bubble_text),
+                                                            )
+                                                            .fill(p.accent)
+                                                            .corner_radius(7.0)
+                                                            .min_size(egui::vec2(
+                                                                ui.available_width(),
+                                                                30.0,
+                                                            )),
+                                                        )
+                                                        .clicked()
+                                                    {
+                                                        self.selected_channel = None;
+                                                        self.friends_tab = FriendsTab::AddFriend;
+                                                        self.play_sound(SoundEffect::UiClick);
+                                                    }
+                                                });
                                         } else {
                                             for ch in visible_dms {
                                                 self.ui_channel_card(ui, &ch);

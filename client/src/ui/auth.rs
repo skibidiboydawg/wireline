@@ -78,20 +78,20 @@ impl SkyApp {
                         match self.auth_step {
                             AuthStep::Credentials => match self.auth_tab {
                                 AuthTab::Login => {
-                                    ui.vertical_centered(|ui| {
-                                        ui.label(
-                                            theme::semibold("Sign in to Wireline", 22.0)
-                                                .color(p.text_primary),
-                                        );
-                                        ui.label(
-                                            RichText::new("Private chats, voice calls & screen sharing.")
-                                                .size(13.5)
-                                                .color(p.text_muted),
-                                        );
-                                    });
+                                    ui.label(
+                                        theme::semibold("Sign in to Wireline", 22.0)
+                                            .color(p.text_primary),
+                                    );
+                                    ui.label(
+                                        RichText::new(
+                                            "Private messages, voice calls, and screen sharing.",
+                                        )
+                                        .size(13.5)
+                                        .color(p.text_muted),
+                                    );
                                     ui.add_space(16.0);
 
-                                    Self::auth_label(ui, p, "EMAIL");
+                                    Self::auth_label(ui, p, "Email");
                                     Self::auth_field(
                                         ui,
                                         p,
@@ -100,12 +100,12 @@ impl SkyApp {
                                         false,
                                     );
                                     ui.add_space(8.0);
-                                    Self::auth_label(ui, p, "PASSWORD");
+                                    Self::auth_label(ui, p, "Password");
                                     let pw = Self::auth_field(
                                         ui,
                                         p,
                                         &mut self.login_password,
-                                        "",
+                                        "Enter your password",
                                         true,
                                     );
                                     ui.add_space(16.0);
@@ -113,10 +113,10 @@ impl SkyApp {
                                     let enter = pw.lost_focus()
                                         && ui.input(|i| i.key_pressed(egui::Key::Enter));
                                     let sign_in = egui::Button::new(
-                                        theme::semibold("Sign In", 14.5).color(Color32::WHITE),
+                                        theme::semibold("Sign in", 14.5).color(p.own_bubble_text),
                                     )
                                     .fill(p.accent)
-                                    .corner_radius(10.0)
+                                    .corner_radius(9.0)
                                     .min_size([content_width, 42.0].into());
                                     if (ui.add_enabled(!self.busy, sign_in).clicked() || enter)
                                         && !self.busy
@@ -130,24 +130,30 @@ impl SkyApp {
                                                 .size(13.0)
                                                 .color(p.text_muted),
                                         );
-                                        if Self::auth_link(ui, p, "Create an account")
+                                        if Self::auth_link(ui, p, "Create account")
                                             && !self.busy
                                         {
                                             self.auth_tab = AuthTab::Register;
+                                            self.register_consent = false;
                                             self.notice.clear();
                                         }
                                     });
                                 }
                                 AuthTab::Register => {
-                                    ui.vertical_centered(|ui| {
-                                        ui.label(
-                                            theme::semibold("Create your account", 22.0)
-                                                .color(p.text_primary),
-                                        );
-                                    });
+                                    ui.label(
+                                        theme::semibold("Create your account", 22.0)
+                                            .color(p.text_primary),
+                                    );
+                                    ui.label(
+                                        RichText::new(
+                                            "Only email, username, and password are required.",
+                                        )
+                                        .size(13.0)
+                                        .color(p.text_muted),
+                                    );
                                     ui.add_space(12.0);
 
-                                    Self::auth_label(ui, p, "EMAIL");
+                                    Self::auth_label(ui, p, "Email");
                                     Self::auth_field(
                                         ui,
                                         p,
@@ -156,40 +162,53 @@ impl SkyApp {
                                         false,
                                     );
                                     ui.add_space(6.0);
-                                    Self::auth_label(ui, p, "USERNAME");
+                                    Self::auth_label(ui, p, "Username");
                                     Self::auth_field(
                                         ui,
                                         p,
                                         &mut self.register_username,
-                                        "Username",
+                                        "2–32 characters",
                                         false,
                                     );
                                     ui.add_space(6.0);
-                                    Self::auth_label(ui, p, "PASSWORD");
+                                    Self::auth_label(ui, p, "Password");
                                     let pw = Self::auth_field(
                                         ui,
                                         p,
                                         &mut self.register_password,
-                                        "8+ characters",
+                                        "At least 8 characters",
                                         true,
                                     );
-                                    ui.add_space(16.0);
+                                    ui.add_space(10.0);
+                                    ui.checkbox(
+                                        &mut self.register_consent,
+                                        RichText::new(
+                                            "I am at least 13 years old and agree to Wireline's Terms of service and Privacy policy.",
+                                        )
+                                        .size(12.0)
+                                        .color(p.text_secondary),
+                                    );
+                                    ui.add_space(12.0);
 
                                     let enter = pw.lost_focus()
                                         && ui.input(|i| i.key_pressed(egui::Key::Enter));
                                     let create = egui::Button::new(
-                                        theme::semibold("Continue", 14.5).color(Color32::WHITE),
+                                        theme::semibold("Create account", 14.5)
+                                            .color(p.own_bubble_text),
                                     )
                                     .fill(p.accent)
-                                    .corner_radius(10.0)
+                                    .corner_radius(9.0)
                                     .min_size([content_width, 42.0].into());
-                                    if (ui.add_enabled(!self.busy, create).clicked() || enter)
+                                    if (ui
+                                        .add_enabled(!self.busy && self.register_consent, create)
+                                        .clicked()
+                                        || (enter && self.register_consent))
                                         && !self.busy
                                     {
                                         self.submit_register();
                                     }
                                     ui.add_space(8.0);
-                                    if Self::auth_link(ui, p, "Already have an account?")
+                                    if Self::auth_link(ui, p, "Already have an account? Sign in")
                                         && !self.busy
                                     {
                                         self.auth_tab = AuthTab::Login;

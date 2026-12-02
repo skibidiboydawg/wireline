@@ -228,6 +228,10 @@ impl ApiClient {
     ) -> Result<AvatarInfo, String> {
         self.post("/api/avatar", upload, Some(token)).await
     }
+
+    pub async fn delete_account(&self, token: &str) -> Result<StatusResponse, String> {
+        self.delete("/api/account", token).await
+    }
 }
 
 fn trim_error(body: &str, status: u16) -> String {
