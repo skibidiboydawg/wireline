@@ -524,10 +524,94 @@ impl SkyApp {
                         });
                 }
 
-                // Crisp Rectangular Studio Composer (10px radius, emerald focus ring, rectangular Send button)
-                let top_radius = if self.reply_to.is_some() { 0 } else { 10 };
+                // Pending Image Preview Banner
+                let mut remove_pending_img = false;
+                if let Some(ref pi) = self.pending_image {
+                    egui::Frame::new()
+                        .fill(p.surface)
+                        .stroke(p.border_stroke())
+                        .corner_radius(egui::CornerRadius {
+                            nw: 9,
+                            ne: 9,
+                            sw: 0,
+                            se: 0,
+                        })
+                        .inner_margin(egui::Margin::symmetric(12, 8))
+                        .show(ui, |ui| {
+                            ui.set_width(ui.available_width());
+                            ui.horizontal(|ui| {
+                                if let Some(ref tex) = pi.preview {
+                                    let (ir, _) = ui.allocate_exact_size(
+                                        egui::vec2(44.0, 44.0),
+                                        Sense::hover(),
+                                    );
+                                    ui.painter().image(
+                                        tex.id(),
+                                        ir,
+                                        Rect::from_min_max(Pos2::ZERO, egui::pos2(1.0, 1.0)),
+                                        Color32::WHITE,
+                                    );
+                                    ui.add_space(6.0);
+                                }
+                                ui.vertical(|ui| {
+                                    ui.label(
+                                        theme::semibold(
+                                            if pi.uploading {
+                                                "Uploading photo..."
+                                            } else {
+                                                "Photo ready to send"
+                                            },
+                                            13.0,
+                                        )
+                                        .color(p.text_primary),
+                                    );
+                                    if pi.size.0 > 0 && pi.size.1 > 0 {
+                                        ui.label(
+                                            RichText::new(format!("{} x {}", pi.size.0, pi.size.1))
+                                                .small()
+                                                .color(p.text_muted),
+                                        );
+                                    }
+                                });
+                                ui.with_layout(
+                                    egui::Layout::right_to_left(egui::Align::Center),
+                                    |ui| {
+                                        let (xr, xresp) = ui.allocate_exact_size(
+                                            egui::vec2(22.0, 22.0),
+                                            Sense::click(),
+                                        );
+                                        icons::paint_x(
+                                            ui.painter(),
+                                            xr.center(),
+                                            12.0,
+                                            if xresp.hovered() {
+                                                p.text_primary
+                                            } else {
+                                                p.text_muted
+                                            },
+                                        );
+                                        if xresp.on_hover_text("Remove photo").clicked() {
+                                            remove_pending_img = true;
+                                        }
+                                    },
+                                );
+                            });
+                        });
+                }
+                if remove_pending_img {
+                    self.pending_image = None;
+                }
+
+                // Crisp Rectangular Studio Composer (10px radius, focus ring, rectangular Send button)
+                let top_radius = if self.reply_to.is_some() || self.pending_image.is_some() {
+                    0
+                } else {
+                    10
+                };
                 let draft_id = egui::Id::new(("chat_draft_input", channel.id));
                 let has_focus = ui.memory(|m| m.has_focus(draft_id));
+                let mut want_pick_image = false;
+                let mut plus_anchor = Pos2::ZERO;
                 let composer_resp = egui::Frame::new()
                     .fill(p.input_bg)
                     .stroke(if has_focus {
@@ -545,28 +629,50 @@ impl SkyApp {
                     .show(ui, |ui| {
                         ui.set_width(ui.available_width());
                         ui.horizontal(|ui| {
-                            // Left "+" button (insert code block)
+                            // Left "+" button (Attach photo / formatting menu)
                             let (pr, presp) =
                                 ui.allocate_exact_size(egui::vec2(32.0, 32.0), Sense::click());
-                            if presp.hovered() {
+                            plus_anchor = pr.left_top();
+                            if presp.hovered() || self.show_composer_menu {
                                 ui.painter().rect_filled(pr, 7.0, p.hover);
                             }
                             icons::paint_plus_circle(
                                 ui.painter(),
                                 pr.center(),
                                 19.0,
-                                if presp.hovered() {
+                                if presp.hovered() || self.show_composer_menu {
                                     p.text_primary
                                 } else {
                                     p.text_secondary
                                 },
                             );
-                            if presp.on_hover_text("Insert code block").clicked() {
-                                self.draft.push_str("```\n\n```");
-                                self.refocus_draft = true;
+                            if presp.on_hover_text("Attach photo or formatting").clicked() {
+                                self.show_composer_menu = !self.show_composer_menu;
+                                self.emoji_picker_target = None;
                             }
 
-                            let input_w = (ui.available_width() - 126.0).max(120.0);
+                            // Direct photo picker button
+                            let (phr, phresp) =
+                                ui.allocate_exact_size(egui::vec2(32.0, 32.0), Sense::click());
+                            if phresp.hovered() {
+                                ui.painter().rect_filled(phr, 7.0, p.hover);
+                            }
+                            icons::paint_photo(
+                                ui.painter(),
+                                phr.center(),
+                                18.0,
+                                if phresp.hovered() {
+                                    p.text_primary
+                                } else {
+                                    p.text_secondary
+                                },
+                            );
+                            if phresp.on_hover_text("Attach photo").clicked() {
+                                self.show_composer_menu = false;
+                                want_pick_image = true;
+                            }
+
+                            let input_w = (ui.available_width() - 164.0).max(120.0);
                             let field = ui.add_sized(
                                 [input_w, 30.0],
                                 egui::TextEdit::singleline(&mut self.draft)
@@ -672,7 +778,12 @@ impl SkyApp {
                             }
 
                             // Crisp rectangular Send button (7px radius)
-                            let can_send = !self.draft.trim().is_empty();
+                            let can_send = (!self.draft.trim().is_empty()
+                                || self
+                                    .pending_image
+                                    .as_ref()
+                                    .is_some_and(|img| img.upload.is_some() && !img.uploading))
+                                && !self.pending_image.as_ref().is_some_and(|img| img.uploading);
                             let (sr, sresp) =
                                 ui.allocate_exact_size(egui::vec2(74.0, 32.0), Sense::click());
                             ui.painter().rect_filled(
@@ -726,6 +837,88 @@ impl SkyApp {
                             egui::StrokeKind::Outside,
                         );
                     }
+                if self.show_composer_menu {
+                    let menu_pos = egui::pos2(plus_anchor.x, (plus_anchor.y - 160.0).max(12.0));
+                    let menu_resp = egui::Area::new(egui::Id::new("composer_plus_menu"))
+                        .order(egui::Order::Foreground)
+                        .fixed_pos(menu_pos)
+                        .show(ui.ctx(), |ui| {
+                            egui::Frame::new()
+                                .fill(p.floating)
+                                .stroke(p.border_stroke())
+                                .corner_radius(10.0)
+                                .inner_margin(6.0)
+                                .show(ui, |ui| {
+                                    ui.set_width(196.0);
+                                    if ui
+                                        .add_sized(
+                                            [184.0, 32.0],
+                                            egui::Button::new(
+                                                theme::semibold("Attach photo...", 13.0)
+                                                    .color(p.text_primary),
+                                            )
+                                            .fill(p.surface)
+                                            .corner_radius(7.0),
+                                        )
+                                        .clicked()
+                                    {
+                                        self.show_composer_menu = false;
+                                        want_pick_image = true;
+                                    }
+                                    for (label, snippet) in [
+                                        ("Insert code block", "```\n\n```"),
+                                        ("Insert spoiler ||...||", "||spoiler||"),
+                                        ("Insert bold **...**", "**bold**"),
+                                    ] {
+                                        if ui
+                                            .add_sized(
+                                                [184.0, 30.0],
+                                                egui::Button::new(
+                                                    RichText::new(label)
+                                                        .size(13.0)
+                                                        .color(p.text_secondary),
+                                                )
+                                                .fill(Color32::TRANSPARENT)
+                                                .corner_radius(7.0),
+                                            )
+                                            .clicked()
+                                        {
+                                            if !self.draft.is_empty() && !self.draft.ends_with(' ')
+                                            {
+                                                self.draft.push(' ');
+                                            }
+                                            self.draft.push_str(snippet);
+                                            self.show_composer_menu = false;
+                                            self.refocus_draft = true;
+                                        }
+                                    }
+                                });
+                        })
+                        .response;
+                    if ui.ctx().input(|i| i.pointer.any_click())
+                        && !menu_resp.hovered()
+                        && plus_anchor.distance(
+                            ui.ctx().input(|i| i.pointer.interact_pos().unwrap_or(Pos2::ZERO)),
+                        ) > 40.0
+                    {
+                        self.show_composer_menu = false;
+                    }
+                }
+                if want_pick_image {
+                    self.pick_and_upload_chat_image(ui.ctx());
+                }
+                if let Some(dropped) = ui
+                    .ctx()
+                    .input(|i| i.raw.dropped_files.first().cloned())
+                {
+                    if let Some(path) = dropped.path {
+                        if let Ok(bytes) = std::fs::read(&path) {
+                            self.upload_chat_image_bytes(ui.ctx(), bytes);
+                        }
+                    } else if let Some(bytes) = dropped.bytes {
+                        self.upload_chat_image_bytes(ui.ctx(), bytes.to_vec());
+                    }
+                }
             });
 
         // Message Stream
@@ -733,6 +926,8 @@ impl SkyApp {
         let mut pending_save_edit: Option<(i64, String)> = None;
         let mut pending_cancel_edit = false;
         let mut pending_delete: Option<i64> = None;
+        let mut pending_image_fetches: Vec<String> = Vec::new();
+        let mut pending_lightbox: Option<String> = None;
         let mut pending_toggle_reaction: Option<(i64, String)> = None;
         let mut pending_open_emoji_for: Option<i64> = None;
         let mut pending_reply: Option<(i64, String, String)> = None;
@@ -1019,14 +1214,24 @@ impl SkyApp {
                                                                 );
                                                             }
                                                         } else {
-                                                            Self::render_rich_message(
+                                                            if !message.content.is_empty() {
+                                                                Self::render_rich_message(
+                                                                    ui,
+                                                                    p,
+                                                                    message,
+                                                                    font_sz,
+                                                                    p.text_primary,
+                                                                    false,
+                                                                    &mut self.revealed_spoilers,
+                                                                );
+                                                            }
+                                                            Self::ui_message_image(
                                                                 ui,
                                                                 p,
                                                                 message,
-                                                                font_sz,
-                                                                p.text_primary,
-                                                                false,
-                                                                &mut self.revealed_spoilers,
+                                                                &self.chat_images,
+                                                                &mut pending_image_fetches,
+                                                                &mut pending_lightbox,
                                                             );
                                                         }
                                                     });
@@ -1159,14 +1364,24 @@ impl SkyApp {
                                                                     );
                                                                 }
                                                             } else {
-                                                                Self::render_rich_message(
+                                                                if !message.content.is_empty() {
+                                                                    Self::render_rich_message(
+                                                                        ui,
+                                                                        p,
+                                                                        message,
+                                                                        font_sz,
+                                                                        p.text_primary,
+                                                                        false,
+                                                                        &mut self.revealed_spoilers,
+                                                                    );
+                                                                }
+                                                                Self::ui_message_image(
                                                                     ui,
                                                                     p,
                                                                     message,
-                                                                    font_sz,
-                                                                    p.text_primary,
-                                                                    false,
-                                                                    &mut self.revealed_spoilers,
+                                                                    &self.chat_images,
+                                                                    &mut pending_image_fetches,
+                                                                    &mut pending_lightbox,
                                                                 );
                                                             }
                                                             if message.edited_at.is_some() {
@@ -1394,6 +1609,66 @@ impl SkyApp {
         }
         if let Some((uid, uname, pos)) = pending_profile {
             self.open_profile_popup(uid, uname, pos);
+        }
+        for url in pending_image_fetches {
+            self.request_chat_image(&url);
+        }
+        if let Some(url) = pending_lightbox {
+            self.lightbox_image = Some(url);
+        }
+    }
+
+    fn ui_message_image(
+        ui: &mut Ui,
+        p: Palette,
+        message: &MessageDto,
+        cache: &std::collections::HashMap<String, Option<(egui::TextureHandle, [u32; 2])>>,
+        pending_fetches: &mut Vec<String>,
+        pending_lightbox: &mut Option<String>,
+    ) {
+        let Some(ref full_url) = message.image_url else {
+            return;
+        };
+        let display_url = message.image_thumb_url.as_ref().unwrap_or(full_url);
+        ui.add_space(4.0);
+        if let Some(entry) = cache.get(display_url) {
+            if let Some((ref tex, [iw, ih])) = entry {
+                let max_w = ui.available_width().min(360.0).max(120.0);
+                let max_h = 260.0_f32;
+                let scale = (max_w / (*iw).max(1) as f32)
+                    .min(max_h / (*ih).max(1) as f32)
+                    .min(1.0);
+                let sz = egui::vec2((*iw as f32 * scale).max(40.0), (*ih as f32 * scale).max(40.0));
+                let (rect, resp) = ui.allocate_exact_size(sz, Sense::click());
+                ui.painter().rect_filled(rect, 9.0, p.surface);
+                ui.painter().image(
+                    tex.id(),
+                    rect,
+                    Rect::from_min_max(Pos2::ZERO, egui::pos2(1.0, 1.0)),
+                    Color32::WHITE,
+                );
+                ui.painter()
+                    .rect_stroke(rect, 9.0, p.border_stroke(), egui::StrokeKind::Inside);
+                if resp.on_hover_text("Click to expand photo").clicked() {
+                    if !cache.contains_key(full_url) {
+                        pending_fetches.push(full_url.clone());
+                    }
+                    *pending_lightbox = Some(full_url.clone());
+                }
+            } else {
+                ui.label(
+                    RichText::new("Loading photo...")
+                        .small()
+                        .color(p.text_muted),
+                );
+            }
+        } else {
+            pending_fetches.push(display_url.clone());
+            ui.label(
+                RichText::new("Loading photo...")
+                    .small()
+                    .color(p.text_muted),
+            );
         }
     }
 

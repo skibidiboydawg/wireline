@@ -198,6 +198,7 @@ async fn main() {
         .route("/api/friends/respond", post(friends::respond))
         .route("/api/friends", get(friends::list))
         .route("/api/avatar/{user_id}", get(avatar::get))
+        .route("/api/images/{id}", get(images::get))
         .merge(upload_routes)
         .route("/api/account", axum::routing::delete(auth::delete_account))
         .route("/ws", get(hub::ws_handler))

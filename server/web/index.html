@@ -936,6 +936,7 @@ h1, h2, h3 { line-height: 1.15; letter-spacing: -0.02em; }
     deletingAccount: false,
     cookieConsent: localStorage.getItem('wl_consent') || '',
     incomingCall: null,
+    chatImages: {},
   };
 
   function savePrefs() {
@@ -958,7 +959,32 @@ h1, h2, h3 { line-height: 1.15; letter-spacing: -0.02em; }
   // Only the image host may be referenced, even though the server already
   // validates before storing. Guards against a tampered database row.
   function imgUrl(u) {
-    return typeof u === 'string' && /^https:\/\/i\.ibb\.co\/[A-Za-z0-9._~\/-]+$/.test(u) ? u : '';
+    if (typeof u !== 'string') return '';
+    if (/^https:\/\/i\.ibb\.co\/[A-Za-z0-9._~\/-]+$/.test(u)) return u;
+    if (/^\/api\/images\/[a-f0-9]{32}$/.test(u)) return u;
+    return '';
+  }
+  function resolveChatImage(u) {
+    const valid = imgUrl(u);
+    if (!valid) return '';
+    if (valid.startsWith('https://')) return valid;
+    const cached = state.chatImages[valid];
+    if (cached && cached !== 'loading') return cached;
+    if (!cached && state.session?.token) {
+      state.chatImages[valid] = 'loading';
+      fetch(BASE + valid, { headers: { 'Authorization': 'Bearer ' + state.session.token } })
+        .then(r => r.ok ? r.blob() : null)
+        .then(blob => {
+          if (blob) {
+            state.chatImages[valid] = URL.createObjectURL(blob);
+            render();
+          } else {
+            delete state.chatImages[valid];
+          }
+        })
+        .catch(() => { delete state.chatImages[valid]; });
+    }
+    return '';
   }
   function fmtTime(sec) {
     const d = new Date(sec * 1000);
@@ -1780,7 +1806,7 @@ h1, h2, h3 { line-height: 1.15; letter-spacing: -0.02em; }
       ${state.showAddMember && activeCh?.kind === 'group' ? renderAddMemberModal(activeCh, animAddMember) : ''}
       ${state.profileView ? renderUserProfileCard(animProfileView) : ''}
       ${state.legalModal ? renderLegalModal() : ''}
-      ${state.lightbox ? `<div class="lightbox" id="image-lightbox" role="dialog" aria-label="Image preview"><img src="${esc(imgUrl(state.lightbox))}" alt="Full size image" /></div>` : ''}
+      ${state.lightbox ? `<div class="lightbox" id="image-lightbox" role="dialog" aria-label="Image preview"><img src="${esc(resolveChatImage(state.lightbox) || state.lightbox)}" alt="Full size image" /></div>` : ''}
       ${!state.cookieConsent ? renderCookieBanner() : ''}
     `;
 
@@ -1854,7 +1880,13 @@ h1, h2, h3 { line-height: 1.15; letter-spacing: -0.02em; }
               <button id="save-edit" class="opt-btn active" style="padding:6px 12px">Save</button>
               <button id="cancel-edit" class="opt-btn" style="padding:6px 12px">Cancel</button>
             </div>` : `<div class="msg-body">${renderMd(m.content)}${m.edited_at ? '<span class="msg-edited">(edited)</span>' : ''}</div>`}
-          ${imgUrl(m.image_url) ? `<img class="msg-image" src="${esc(imgUrl(m.image_thumb_url) || imgUrl(m.image_url))}" data-full="${esc(imgUrl(m.image_url))}" alt="Image shared by ${esc(m.username)}" loading="lazy" tabindex="0" />` : ''}
+          ${imgUrl(m.image_url) ? (() => {
+            const thumb = resolveChatImage(m.image_thumb_url || m.image_url);
+            const full = imgUrl(m.image_url);
+            return thumb
+              ? `<img class="msg-image" src="${esc(thumb)}" data-full="${esc(full)}" alt="Image shared by ${esc(m.username)}" loading="lazy" tabindex="0" />`
+              : `<div style="margin-top:6px;padding:10px 14px;border-radius:8px;background:var(--surface);border:1px solid var(--border);font-size:12.5px;color:var(--text-muted)">Loading image…</div>`;
+          })() : ''}
           ${reacts}
         </div>
       </div>`;
@@ -1987,7 +2019,7 @@ h1, h2, h3 { line-height: 1.15; letter-spacing: -0.02em; }
           ${state.replyTo ? `<div class="reply-banner"><span>Replying to <b>${esc(state.replyTo.user)}</b>: ${esc(state.replyTo.text.slice(0,50))}</span><button id="cancel-reply">${SVG.x}</button></div>` : ''}
           ${state.pendingImage ? `
             <div class="composer-preview">
-              <img src="${esc(state.pendingImage.thumb_url || state.pendingImage.preview)}" alt="Selected image preview" />
+              <img src="${esc(state.pendingImage.preview || resolveChatImage(state.pendingImage.thumb_url) || '')}" alt="Selected image preview" />
               <div class="preview-meta">
                 <b>${state.pendingImage.id ? 'Ready to send' : 'Uploading…'}</b>
                 <span>${state.pendingImage.width && state.pendingImage.height ? `${state.pendingImage.width} × ${state.pendingImage.height}` : 'Preparing image'}</span>
@@ -1996,8 +2028,7 @@ h1, h2, h3 { line-height: 1.15; letter-spacing: -0.02em; }
               <button class="icon-btn" id="btn-cancel-image" title="Remove image" aria-label="Remove attached image">${SVG.x}</button>
             </div>` : ''}
           <div class="composer-box ${state.replyTo ? 'has-reply' : ''}" style="position:relative">
-            <input type="file" id="image-input" accept="image/jpeg,image/png,image/webp" style="display:none" />
-            <button class="icon-btn" id="btn-composer-plus" title="Insert formatting / code block" aria-label="Insert formatting or code block">${SVG.plus}</button>
+            <button class="icon-btn" id="btn-composer-plus" title="Attach image or formatting" aria-label="Attach image or formatting" aria-expanded="${state.showAttachMenu}">${SVG.plus}</button>
             <button class="icon-btn" id="btn-composer-photo" title="Attach photo" aria-label="Attach a photo">${SVG.photo}</button>
             ${state.showAttachMenu ? `
               <div class="popover ${animAttach ? 'modal-enter' : ''}" style="position:absolute;left:0;bottom:48px;width:196px;padding:6px" onclick="event.stopPropagation()">
@@ -2408,23 +2439,32 @@ h1, h2, h3 { line-height: 1.15; letter-spacing: -0.02em; }
       if (q('btn-composer-plus')) q('btn-composer-plus').onclick = (e) => { e.stopPropagation(); state.showAttachMenu = !state.showAttachMenu; state.emojiTarget = undefined; SFX.click(); render(); };
       const openImagePicker = (e) => {
         if (e) e.stopPropagation();
-        state.showAttachMenu = false;
-        const input = q('image-input');
-        if (input) input.click();
+        let input = document.getElementById('persistent-image-input');
+        if (!input) {
+          input = document.createElement('input');
+          input.type = 'file';
+          input.id = 'persistent-image-input';
+          input.accept = 'image/jpeg,image/png,image/webp';
+          input.style.display = 'none';
+          input.onchange = () => {
+            const file = input.files && input.files[0];
+            input.value = '';
+            if (file) attachImage(file);
+          };
+          document.body.appendChild(input);
+        }
+        input.click();
+        if (state.showAttachMenu) { state.showAttachMenu = false; render(); }
       };
       if (q('btn-composer-photo')) q('btn-composer-photo').onclick = openImagePicker;
-      if (q('menu-attach-photo')) q('menu-attach-photo').onclick = (e) => { e.stopPropagation(); openImagePicker(); };
-      if (q('image-input')) {
-        const input = q('image-input');
-        input.onchange = () => {
-          const file = input.files && input.files[0];
-          input.value = '';
-          if (file) attachImage(file);
-        };
-      }
+      if (q('menu-attach-photo')) q('menu-attach-photo').onclick = openImagePicker;
       if (q('btn-cancel-image')) q('btn-cancel-image').onclick = () => { state.pendingImage = null; render(); };
       document.querySelectorAll('.msg-image').forEach(img => {
-        const open = () => { const full = img.dataset.full || img.src; if (full) { state.lightbox = full; render(); } };
+        const open = () => {
+          const rawFull = img.dataset.full || '';
+          const full = rawFull.startsWith('/api/images/') ? (resolveChatImage(rawFull) || img.src) : rawFull;
+          if (full) { state.lightbox = full; render(); }
+        };
         img.onclick = open;
         img.onkeydown = (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); open(); } };
       });
@@ -2448,6 +2488,16 @@ h1, h2, h3 { line-height: 1.15; letter-spacing: -0.02em; }
           if (e.key === 'ArrowUp' && !draft.value) {
             const last = [...state.messages].reverse().find(x => x.user_id === state.session.user_id);
             if (last) { state.editingId = last.id; state.editDraft = last.content; render(); q('edit-input')?.focus(); }
+          }
+        };
+        draft.onpaste = (e) => {
+          const items = e.clipboardData?.items;
+          if (!items) return;
+          for (const it of items) {
+            if (it.kind === 'file' && /^image\/(jpeg|png|webp)$/.test(it.type)) {
+              const file = it.getAsFile();
+              if (file) { e.preventDefault(); attachImage(file); return; }
+            }
           }
         };
         draft.oninput = () => {

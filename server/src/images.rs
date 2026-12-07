@@ -5,10 +5,11 @@
 //! no longer consume the database allowance. Re-encoding also strips EXIF/GPS
 //! metadata and rejects SVG/HTML/GIF payloads before they reach the host.
 
-use crate::auth::{internal, require_existing_user, ApiError};
+use crate::auth::{bearer_active, can_access_channel, internal, require_existing_user, ApiError};
 use crate::{db, AppState};
-use axum::extract::State;
-use axum::http::{HeaderMap, StatusCode};
+use axum::extract::{Path, State};
+use axum::http::{header, HeaderMap, HeaderValue, StatusCode};
+use axum::response::IntoResponse;
 use axum::Json;
 use base64::engine::general_purpose::STANDARD;
 use base64::Engine;
@@ -28,15 +29,12 @@ const MAX_DECODED_BYTES: usize = 9 * 1024 * 1024;
 const MAX_PIXELS: u64 = 40_000_000;
 const MAX_SIDE: u32 = 2048;
 const MAX_OUTPUT_BYTES: usize = 6 * 1024 * 1024;
+const MAX_DB_IMAGE_BYTES: usize = 750 * 1024;
 const IMGBB_ENDPOINT: &str = "https://api.imgbb.com/1/upload";
 const IMGBB_HOST_PREFIX: &str = "https://i.ibb.co/";
 
 fn bad_request(message: &str) -> ApiError {
     (StatusCode::BAD_REQUEST, message.to_string())
-}
-
-fn host_error(message: String) -> ApiError {
-    (StatusCode::BAD_GATEWAY, message)
 }
 
 /// `POST /api/images` — validate a chat image, host it, and return a one-time id.
@@ -50,11 +48,6 @@ pub async fn upload(
     state.ip_guard.check(&rate_key, 20, 300)?;
     state.ip_guard.record(&rate_key, 300);
 
-    let key = state.imgbb_key.as_deref().ok_or((
-        StatusCode::SERVICE_UNAVAILABLE,
-        "image hosting is not configured".to_string(),
-    ))?;
-
     if req.data_base64.len() > MAX_ENCODED_BYTES {
         return Err((StatusCode::PAYLOAD_TOO_LARGE, "image is too large".to_string()));
     }
@@ -65,33 +58,116 @@ pub async fn upload(
         return Err((StatusCode::PAYLOAD_TOO_LARGE, "image is too large".to_string()));
     }
 
-    let (encoded, mime, width, height) = normalize(&bytes)?;
+    let (encoded, mime, width, height) = normalize(&bytes, MAX_SIDE, MAX_OUTPUT_BYTES)?;
     let id = Uuid::new_v4().simple().to_string();
-    let (url, thumb_url) = upload_to_imgbb(&state.http, key, &encoded, mime, &id)
-        .await
-        .map_err(host_error)?;
+
+    let hosted = match state.imgbb_key.as_deref() {
+        Some(key) => match upload_to_imgbb(&state.http, key, &encoded, mime, &id).await {
+            Ok(urls) => Some(urls),
+            Err(err) => {
+                tracing::warn!("ImgBB upload failed ({err}); falling back to database storage");
+                None
+            }
+        },
+        None => None,
+    };
+
+    let (url, thumb_url, out_w, out_h, db_blob) = if let Some((u, t)) = hosted {
+        (u, t, width, height, None)
+    } else {
+        // Fit comfortably inside database storage when external hosting is absent.
+        let (db_bytes, db_mime, dw, dh) = if encoded.len() <= MAX_DB_IMAGE_BYTES {
+            (encoded, mime, width, height)
+        } else {
+            normalize(&bytes, 1280, MAX_DB_IMAGE_BYTES)?
+        };
+        let local_url = format!("/api/images/{id}");
+        (
+            local_url.clone(),
+            local_url,
+            dw,
+            dh,
+            Some((db_mime, db_bytes)),
+        )
+    };
 
     let image = db::ImageRef {
         url: url.clone(),
         thumb_url: thumb_url.clone(),
-        width,
-        height,
+        width: out_w,
+        height: out_h,
     };
-    db::insert_image_upload(&state.db, &id, claims.sub, &image)
-        .await
-        .map_err(internal)?;
+    db::insert_image_upload(
+        &state.db,
+        &id,
+        claims.sub,
+        &image,
+        db_blob.as_ref().map(|(m, b)| (*m, b.as_slice())),
+    )
+    .await
+    .map_err(internal)?;
 
     Ok(Json(ImageUploadResponse {
         id,
         url,
         thumb_url,
-        width,
-        height,
+        width: out_w,
+        height: out_h,
     }))
 }
 
+/// `GET /api/images/{id}` — authenticated fetch for database-backed chat images.
+pub async fn get(
+    State(state): State<Arc<AppState>>,
+    headers: HeaderMap,
+    Path(id): Path<String>,
+) -> Result<impl IntoResponse, ApiError> {
+    if id.len() != 32 || !id.bytes().all(|b| b.is_ascii_hexdigit()) {
+        return Err((StatusCode::NOT_FOUND, "image not found".to_string()));
+    }
+    let claims = bearer_active(&state, &headers)?;
+    let Some((uploader_id, channel_id_opt, mime, data)) = db::get_image_blob(&state.db, &id)
+        .await
+        .map_err(internal)?
+    else {
+        return Err((StatusCode::NOT_FOUND, "image not found".to_string()));
+    };
+
+    let allowed = if uploader_id == claims.sub {
+        true
+    } else if let Some(cid) = channel_id_opt {
+        can_access_channel(&state, claims.sub, cid)
+            .await
+            .map_err(internal)?
+    } else {
+        false
+    };
+    if !allowed {
+        return Err((StatusCode::FORBIDDEN, "no access to this image".to_string()));
+    }
+
+    let content_type = match mime.as_str() {
+        "image/png" => "image/png",
+        _ => "image/jpeg",
+    };
+    let mut resp_headers = HeaderMap::new();
+    resp_headers.insert(
+        header::CONTENT_TYPE,
+        HeaderValue::from_static(content_type),
+    );
+    resp_headers.insert(
+        header::CACHE_CONTROL,
+        HeaderValue::from_static("private, max-age=86400"),
+    );
+    Ok((resp_headers, data))
+}
+
 /// Decodes, bounds, strips metadata, and re-encodes an untrusted image.
-fn normalize(bytes: &[u8]) -> Result<(Vec<u8>, &'static str, i32, i32), ApiError> {
+fn normalize(
+    bytes: &[u8],
+    max_side: u32,
+    max_output_bytes: usize,
+) -> Result<(Vec<u8>, &'static str, i32, i32), ApiError> {
     let format = image::guess_format(bytes).map_err(|_| bad_request("invalid image data"))?;
     if !matches!(format, ImageFormat::Jpeg | ImageFormat::Png | ImageFormat::WebP) {
         return Err(bad_request("only JPEG, PNG and WebP images are supported"));
@@ -114,7 +190,7 @@ fn normalize(bytes: &[u8]) -> Result<(Vec<u8>, &'static str, i32, i32), ApiError
         return Err(bad_request("image dimensions are not supported"));
     }
 
-    let scale = (MAX_SIDE as f32 / w.max(h) as f32).min(1.0);
+    let scale = (max_side as f32 / w.max(h) as f32).min(1.0);
     let image = if scale < 1.0 {
         let nw = ((w as f32 * scale).round() as u32).max(1);
         let nh = ((h as f32 * scale).round() as u32).max(1);
@@ -125,18 +201,18 @@ fn normalize(bytes: &[u8]) -> Result<(Vec<u8>, &'static str, i32, i32), ApiError
     let (out_w, out_h) = (image.width(), image.height());
 
     if image.color().has_alpha() {
-        if let Some(png) = encode_png(&image, MAX_OUTPUT_BYTES) {
+        if let Some(png) = encode_png(&image, max_output_bytes) {
             return Ok((png, "image/png", out_w as i32, out_h as i32));
         }
         // Fall back to JPEG on a white background if transparent PNG is too big.
         let rgb = flatten_on_white(&image);
-        let jpeg = encode_jpeg(&rgb, out_w, out_h, &[88, 78, 68, 58])
+        let jpeg = encode_jpeg(&rgb, out_w, out_h, &[88, 78, 68, 58, 46, 36], max_output_bytes)
             .ok_or_else(|| bad_request("image is too large after compression"))?;
         return Ok((jpeg, "image/jpeg", out_w as i32, out_h as i32));
     }
 
     let rgb = image.to_rgb8();
-    let jpeg = encode_jpeg(&rgb, out_w, out_h, &[88, 78, 68, 58])
+    let jpeg = encode_jpeg(&rgb, out_w, out_h, &[88, 78, 68, 58, 46, 36], max_output_bytes)
         .ok_or_else(|| bad_request("image is too large after compression"))?;
     Ok((jpeg, "image/jpeg", out_w as i32, out_h as i32))
 }
@@ -172,6 +248,7 @@ fn encode_jpeg(
     width: u32,
     height: u32,
     qualities: &[u8],
+    max_bytes: usize,
 ) -> Option<Vec<u8>> {
     for &quality in qualities {
         let mut out = Vec::new();
@@ -183,7 +260,7 @@ fn encode_jpeg(
                 ExtendedColorType::Rgb8,
             )
             .ok()?;
-        if out.len() <= MAX_OUTPUT_BYTES {
+        if out.len() <= max_bytes {
             return Some(out);
         }
     }

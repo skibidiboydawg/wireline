@@ -178,3 +178,7 @@ pub fn paint_sun_moon(painter: &egui::Painter, c: Pos2, size: f32, color: Color3
     let glyph = if is_dark { regular::SUN } else { regular::MOON };
     paint_glyph(painter, c, size, glyph, color);
 }
+
+pub fn paint_photo(painter: &egui::Painter, c: Pos2, size: f32, color: Color32) {
+    paint_glyph(painter, c, size, regular::IMAGE, color);
+}

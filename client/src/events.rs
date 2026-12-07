@@ -82,6 +82,16 @@ pub enum UiEvent {
         mime: String,
         data_base64: String,
     },
+    /// Uploaded chat image ready to attach to the next sent message.
+    ImageUploaded(skypeline_shared::ImageUploadResponse),
+    ImageUploadFailed(String),
+    ChatImageLoaded {
+        url: String,
+        width: u32,
+        height: u32,
+        rgba: Vec<u8>,
+    },
+    ChatImageFailed(String),
     Status(String),
     Error(String),
     AccountDeleted,

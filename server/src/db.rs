@@ -134,6 +134,13 @@ async fn run_migrations(pool: &PgPool) -> Result<(), sqlx::Error> {
     .execute(pool)
     .await?;
 
+    for col in [
+        "ALTER TABLE image_uploads ADD COLUMN IF NOT EXISTS mime TEXT",
+        "ALTER TABLE image_uploads ADD COLUMN IF NOT EXISTS data BYTEA",
+    ] {
+        sqlx::query(col).execute(pool).await?;
+    }
+
     // Friendships are directional rows; accepting inserts the reciprocal row so
     // "accepted" is always symmetric and cheap to look up.
     sqlx::query(
@@ -906,10 +913,15 @@ pub async fn insert_image_upload(
     id: &str,
     user_id: i64,
     image: &ImageRef,
+    stored_blob: Option<(&str, &[u8])>,
 ) -> Result<(), sqlx::Error> {
+    let (mime, data) = match stored_blob {
+        Some((m, b)) => (Some(m), Some(b)),
+        None => (None, None),
+    };
     sqlx::query(
-        "INSERT INTO image_uploads (id, user_id, url, thumb_url, width, height)
-         VALUES ($1, $2, $3, $4, $5, $6)",
+        "INSERT INTO image_uploads (id, user_id, url, thumb_url, width, height, mime, data)
+         VALUES ($1, $2, $3, $4, $5, $6, $7, $8)",
     )
     .bind(id)
     .bind(user_id)
@@ -917,9 +929,35 @@ pub async fn insert_image_upload(
     .bind(&image.thumb_url)
     .bind(image.width)
     .bind(image.height)
+    .bind(mime)
+    .bind(data)
     .execute(pool)
     .await?;
     Ok(())
+}
+
+/// Fetches a DB-hosted chat image along with its uploader and bound channel id.
+pub async fn get_image_blob(
+    pool: &PgPool,
+    id: &str,
+) -> Result<Option<(i64, Option<i64>, String, Vec<u8>)>, sqlx::Error> {
+    let row = sqlx::query(
+        "SELECT iu.user_id, m.channel_id, iu.mime, iu.data
+         FROM image_uploads iu
+         LEFT JOIN messages m ON m.id = iu.message_id
+         WHERE iu.id = $1 AND iu.data IS NOT NULL AND iu.mime IS NOT NULL",
+    )
+    .bind(id)
+    .fetch_optional(pool)
+    .await?;
+    Ok(row.map(|r| {
+        (
+            r.get("user_id"),
+            r.try_get("channel_id").ok().flatten(),
+            r.get("mime"),
+            r.get("data"),
+        )
+    }))
 }
 
 /// Returns an unclaimed upload owned by `user_id`, if it is still usable.
@@ -1047,6 +1085,15 @@ pub async fn prune_storage(
     .execute(pool)
     .await?
     .rows_affected();
+
+    // Remove orphaned / unclaimed upload blobs so Postgres stays compact.
+    let _ = sqlx::query(
+        "DELETE FROM image_uploads
+         WHERE (claimed_at IS NOT NULL AND message_id IS NULL)
+            OR (claimed_at IS NULL AND created_at < NOW() - INTERVAL '1 day')",
+    )
+    .execute(pool)
+    .await;
 
     // Best-effort cleanup of expired Neon Auth rows (ignore if schema absent).
     let mut auth_cleaned = 0u64;

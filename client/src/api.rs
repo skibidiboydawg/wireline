@@ -3,8 +3,9 @@
 use serde::Serialize;
 use skypeline_shared::{
     AddGroupMemberRequest, AuthResponse, AvatarInfo, AvatarUpload, ChannelInfo, CreateGroupRequest,
-    EditMessageRequest, FriendInfo, FriendRequest, FriendRespondRequest, LoginRequest, MessageDto,
-    RegisterRequest, RegisterResponse, ResendCodeRequest, StatusResponse, VerifyCodeRequest,
+    EditMessageRequest, FriendInfo, FriendRequest, FriendRespondRequest, ImageUpload,
+    ImageUploadResponse, LoginRequest, MessageDto, RegisterRequest, RegisterResponse,
+    ResendCodeRequest, StatusResponse, VerifyCodeRequest,
 };
 
 #[derive(Clone)]
@@ -227,6 +228,50 @@ impl ApiClient {
         upload: &AvatarUpload,
     ) -> Result<AvatarInfo, String> {
         self.post("/api/avatar", upload, Some(token)).await
+    }
+
+    pub async fn upload_image(
+        &self,
+        token: &str,
+        upload: &ImageUpload,
+    ) -> Result<ImageUploadResponse, String> {
+        self.post("/api/images", upload, Some(token)).await
+    }
+
+    pub async fn fetch_image_bytes(
+        &self,
+        token: Option<&str>,
+        url_or_path: &str,
+    ) -> Result<Vec<u8>, String> {
+        let mut req = if url_or_path.starts_with("/api/images/") {
+            let mut r = self.http.get(format!("{}{}", self.base, url_or_path));
+            if let Some(tok) = token {
+                r = r.bearer_auth(tok);
+            }
+            r
+        } else if url_or_path.starts_with("https://i.ibb.co/") {
+            self.http.get(url_or_path)
+        } else {
+            return Err("disallowed image URL".to_string());
+        };
+        req = req.timeout(std::time::Duration::from_secs(20));
+        let resp = req.send().await.map_err(|e| format!("network error: {e}"))?;
+        if !resp.status().is_success() {
+            return Err(format!("HTTP {}", resp.status().as_u16()));
+        }
+        if let Some(len) = resp.content_length() {
+            if len > 12 * 1024 * 1024 {
+                return Err("image too large".to_string());
+            }
+        }
+        let bytes = resp
+            .bytes()
+            .await
+            .map_err(|e| format!("download failed: {e}"))?;
+        if bytes.len() > 12 * 1024 * 1024 {
+            return Err("image too large".to_string());
+        }
+        Ok(bytes.to_vec())
     }
 
     pub async fn delete_account(&self, token: &str) -> Result<StatusResponse, String> {

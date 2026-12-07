@@ -96,6 +96,13 @@ pub(crate) struct StreamView {
     pub username: String,
 }
 
+pub(crate) struct PendingChatImage {
+    pub uploading: bool,
+    pub upload: Option<skypeline_shared::ImageUploadResponse>,
+    pub preview: Option<egui::TextureHandle>,
+    pub size: (u32, u32),
+}
+
 pub struct SkyApp {
     pub(crate) rt: tokio::runtime::Runtime,
     pub(crate) config: Config,
@@ -205,6 +212,10 @@ pub struct SkyApp {
     pub(crate) show_add_member_modal: bool,
     pub(crate) confirm_delete_account: bool,
     pub(crate) deleting_account: bool,
+    pub(crate) show_composer_menu: bool,
+    pub(crate) pending_image: Option<PendingChatImage>,
+    pub(crate) chat_images: HashMap<String, Option<(egui::TextureHandle, [u32; 2])>>,
+    pub(crate) lightbox_image: Option<String>,
 
     pub(crate) voice_participants_seen: HashSet<i64>,
     pub(crate) skip_join_chimes: bool,
@@ -333,6 +344,10 @@ impl SkyApp {
             show_add_member_modal: false,
             confirm_delete_account: false,
             deleting_account: false,
+            show_composer_menu: false,
+            pending_image: None,
+            chat_images: HashMap::new(),
+            lightbox_image: None,
             voice_participants_seen: HashSet::new(),
             skip_join_chimes: false,
             call_started_at: None,
@@ -796,7 +811,15 @@ impl SkyApp {
         let Some(channel_id) = self.selected_channel else {
             return;
         };
-        if content.is_empty() {
+        let image_id = match self.pending_image.as_ref() {
+            Some(p) if p.uploading => {
+                self.notice = "Waiting for image upload to finish...".into();
+                return;
+            }
+            Some(p) => p.upload.as_ref().map(|u| u.id.clone()),
+            None => None,
+        };
+        if content.is_empty() && image_id.is_none() {
             return;
         }
         let reply_to_id = self.reply_to.take().map(|(id, _, _)| id);
@@ -805,14 +828,126 @@ impl SkyApp {
                 channel_id,
                 content,
                 reply_to_id,
-                image_id: None,
+                image_id,
             });
             self.draft.clear();
+            self.pending_image = None;
+            self.show_composer_menu = false;
             self.refocus_draft = true;
             self.play_sound(SoundEffect::MessageSend);
         } else {
             self.notice = "Not connected to the relay".to_string();
         }
+    }
+
+    pub(crate) fn pick_and_upload_chat_image(&mut self, ctx: &Context) {
+        let Some(path) = rfd::FileDialog::new()
+            .add_filter("Images", &["png", "jpg", "jpeg", "webp"])
+            .pick_file()
+        else {
+            return;
+        };
+        let Ok(bytes) = std::fs::read(&path) else {
+            self.notice = "Could not read selected image file.".into();
+            return;
+        };
+        self.upload_chat_image_bytes(ctx, bytes);
+    }
+
+    pub(crate) fn upload_chat_image_bytes(&mut self, ctx: &Context, bytes: Vec<u8>) {
+        let Some(token) = self.token.clone() else {
+            return;
+        };
+        if bytes.is_empty() || bytes.len() > 9 * 1024 * 1024 {
+            self.notice = "Image must be under 9 MB.".into();
+            return;
+        }
+        let format = match image::guess_format(&bytes) {
+            Ok(f @ (image::ImageFormat::Jpeg | image::ImageFormat::Png | image::ImageFormat::WebP)) => {
+                f
+            }
+            _ => {
+                self.notice = "Choose a JPEG, PNG, or WebP image.".into();
+                return;
+            }
+        };
+        let mime = match format {
+            image::ImageFormat::Png => "image/png",
+            image::ImageFormat::WebP => "image/webp",
+            _ => "image/jpeg",
+        };
+        let mut preview_tex = None;
+        let mut size = (0u32, 0u32);
+        if let Ok(decoded) = image::load_from_memory_with_format(&bytes, format) {
+            size = (decoded.width(), decoded.height());
+            let thumb = decoded.thumbnail(220, 220).to_rgba8();
+            let color = egui::ColorImage::from_rgba_unmultiplied(
+                [thumb.width() as usize, thumb.height() as usize],
+                thumb.as_raw(),
+            );
+            preview_tex = Some(ctx.load_texture(
+                format!("pending-chat-img-{}", Self::now_secs()),
+                color,
+                TextureOptions::LINEAR,
+            ));
+        }
+
+        use base64::Engine as _;
+        let upload = skypeline_shared::ImageUpload {
+            mime: mime.to_string(),
+            data_base64: base64::engine::general_purpose::STANDARD.encode(&bytes),
+        };
+        self.show_composer_menu = false;
+        self.pending_image = Some(PendingChatImage {
+            uploading: true,
+            upload: None,
+            preview: preview_tex,
+            size,
+        });
+        let api = self.api();
+        let tx = self.events_tx.clone();
+        self.rt.spawn(async move {
+            match api.upload_image(&token, &upload).await {
+                Ok(resp) => {
+                    let _ = tx.send(UiEvent::ImageUploaded(resp));
+                }
+                Err(err) => {
+                    let _ = tx.send(UiEvent::ImageUploadFailed(err));
+                }
+            }
+        });
+    }
+
+    pub(crate) fn request_chat_image(&mut self, url: &str) {
+        if self.chat_images.contains_key(url) {
+            return;
+        }
+        self.chat_images.insert(url.to_string(), None);
+        let url_own = url.to_string();
+        let api = self.api();
+        let token = self.token.clone();
+        let tx = self.events_tx.clone();
+        self.rt.spawn(async move {
+            match api.fetch_image_bytes(token.as_deref(), &url_own).await {
+                Ok(bytes) => {
+                    if let Ok(decoded) = image::load_from_memory(&bytes) {
+                        let thumb = decoded.thumbnail(1280, 1280).to_rgba8();
+                        let (w, h) = (thumb.width(), thumb.height());
+                        let _ = tx.send(UiEvent::ChatImageLoaded {
+                            url: url_own,
+                            width: w,
+                            height: h,
+                            rgba: thumb.into_raw(),
+                        });
+                        return;
+                    }
+                    let _ = tx.send(UiEvent::ChatImageFailed(url_own));
+                }
+                Err(_) => {
+                    let _ = tx.send(UiEvent::ChatImageFailed(url_own));
+                }
+            }
+        });
     }
 
     pub(crate) fn toggle_reaction(&mut self, channel_id: i64, message_id: i64, emoji: String) {
@@ -1697,6 +1832,41 @@ impl SkyApp {
                         self.load_channels();
                     }
                 }
+                UiEvent::ImageUploaded(resp) => {
+                    if let Some(ref mut pending) = self.pending_image {
+                        pending.uploading = false;
+                        pending.size = (resp.width.max(0) as u32, resp.height.max(0) as u32);
+                        pending.upload = Some(resp);
+                    }
+                    self.refocus_draft = true;
+                }
+                UiEvent::ImageUploadFailed(err) => {
+                    self.pending_image = None;
+                    self.notice = format!("Image upload failed: {err}");
+                }
+                UiEvent::ChatImageLoaded {
+                    url,
+                    width,
+                    height,
+                    rgba,
+                } => {
+                    if rgba.len() == (width as usize) * (height as usize) * 4 {
+                        let img = egui::ColorImage::from_rgba_unmultiplied(
+                            [width as usize, height as usize],
+                            &rgba,
+                        );
+                        let tex = ctx.load_texture(
+                            format!("chat-img-{url}"),
+                            img,
+                            TextureOptions::LINEAR,
+                        );
+                        self.chat_images
+                            .insert(url, Some((tex, [width, height])));
+                    }
+                }
+                UiEvent::ChatImageFailed(url) => {
+                    self.chat_images.insert(url, None);
+                }
                 UiEvent::UpdateSynced(ts) => {
                     if self.config.last_installed_update.as_deref() != Some(ts.as_str()) {
                         self.config.last_installed_update = Some(ts);
@@ -1807,8 +1977,12 @@ impl SkyApp {
                 self.open_settings_modal(SettingsTab::Keybinds);
             }
             if i.key_pressed(egui::Key::Escape) {
-                if self.show_settings_modal {
+                if self.lightbox_image.is_some() {
+                    self.lightbox_image = None;
+                } else if self.show_settings_modal {
                     self.close_settings_modal();
+                } else if self.show_composer_menu {
+                    self.show_composer_menu = false;
                 } else if self.emoji_picker_target.is_some() {
                     self.emoji_picker_target = None;
                 } else if self.profile_popup.is_some() {
@@ -1898,7 +2072,50 @@ impl SkyApp {
         self.ui_inbox_popover(ctx);
         self.ui_settings_modal(ctx);
         self.ui_group_modals(ctx);
+        self.ui_image_lightbox(ctx);
         self.ui_toasts(ctx);
+    }
+
+    fn ui_image_lightbox(&mut self, ctx: &Context) {
+        let Some(url) = self.lightbox_image.clone() else {
+            return;
+        };
+        let p = theme::of(ctx);
+        egui::Area::new(egui::Id::new("desktop_image_lightbox"))
+            .order(egui::Order::Foreground)
+            .fixed_pos(egui::Pos2::ZERO)
+            .show(ctx, |ui| {
+                let screen = ctx.screen_rect();
+                let resp = ui.allocate_rect(screen, egui::Sense::click());
+                ui.painter()
+                    .rect_filled(screen, 0.0, Color32::from_black_alpha(215));
+                if let Some(Some((ref tex, [iw, ih]))) = self.chat_images.get(&url) {
+                    let max_w = (screen.width() - 80.0).max(200.0);
+                    let max_h = (screen.height() - 80.0).max(200.0);
+                    let scale = (max_w / (*iw).max(1) as f32)
+                        .min(max_h / (*ih).max(1) as f32)
+                        .min(2.0);
+                    let sz = egui::vec2(*iw as f32 * scale, *ih as f32 * scale);
+                    let rect = egui::Rect::from_center_size(screen.center(), sz);
+                    ui.painter().image(
+                        tex.id(),
+                        rect,
+                        egui::Rect::from_min_max(egui::Pos2::ZERO, egui::pos2(1.0, 1.0)),
+                        Color32::WHITE,
+                    );
+                } else {
+                    ui.painter().text(
+                        screen.center(),
+                        egui::Align2::CENTER_CENTER,
+                        "Loading image...",
+                        egui::FontId::new(15.0, theme::semibold_family()),
+                        p.text_primary,
+                    );
+                }
+                if resp.clicked() {
+                    self.lightbox_image = None;
+                }
+            });
     }
 
     fn ui_main_stage(&mut self, ctx: &Context) {
