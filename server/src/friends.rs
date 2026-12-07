@@ -1,4 +1,4 @@
-use crate::auth::{bearer, internal, ApiError};
+use crate::auth::{bearer_active, internal, require_existing_user, ApiError};
 use crate::{db, AppState};
 use axum::extract::State;
 use axum::http::{HeaderMap, StatusCode};
@@ -18,7 +18,11 @@ pub async fn request(
     headers: HeaderMap,
     Json(req): Json<FriendRequest>,
 ) -> Result<Json<StatusResponse>, ApiError> {
-    let claims = bearer(&headers, &state.jwt_secret)?;
+    let claims = require_existing_user(&state, &headers, None).await?;
+    let req_key = format!("friend-req:{}", claims.sub);
+    state.ip_guard.check(&req_key, 20, 300)?;
+    state.ip_guard.record(&req_key, 300);
+
     let query = req.query.trim();
     if query.is_empty() {
         return Err((
@@ -27,22 +31,34 @@ pub async fn request(
         ));
     }
 
-    let row = if query.contains('@') {
+    let target_id: i64 = if query.contains('@') {
         sqlx::query("SELECT id FROM users WHERE lower(email) = $1")
             .bind(query.to_ascii_lowercase())
             .fetch_optional(&state.db)
             .await
             .map_err(internal)?
+            .ok_or((StatusCode::NOT_FOUND, "user not found".to_string()))?
+            .get("id")
     } else {
-        sqlx::query("SELECT id FROM users WHERE lower(username) = lower($1) ORDER BY id DESC LIMIT 1")
-            .bind(query)
-            .fetch_optional(&state.db)
-            .await
-            .map_err(internal)?
+        let rows = sqlx::query(
+            "SELECT id FROM users WHERE lower(username) = lower($1) ORDER BY id ASC LIMIT 2",
+        )
+        .bind(query)
+        .fetch_all(&state.db)
+        .await
+        .map_err(internal)?;
+        if rows.is_empty() {
+            return Err((StatusCode::NOT_FOUND, "user not found".to_string()));
+        }
+        if rows.len() > 1 {
+            return Err((
+                StatusCode::CONFLICT,
+                "multiple accounts share that username — add your friend by email instead"
+                    .to_string(),
+            ));
+        }
+        rows[0].get("id")
     };
-    let target_id: i64 = row
-        .ok_or((StatusCode::NOT_FOUND, "user not found".to_string()))?
-        .get("id");
     if target_id == claims.sub {
         return Err((
             StatusCode::BAD_REQUEST,
@@ -146,7 +162,7 @@ pub async fn respond(
     headers: HeaderMap,
     Json(req): Json<FriendRespondRequest>,
 ) -> Result<Json<StatusResponse>, ApiError> {
-    let claims = bearer(&headers, &state.jwt_secret)?;
+    let claims = require_existing_user(&state, &headers, None).await?;
     if req.requester_id == claims.sub {
         return Err((
             StatusCode::BAD_REQUEST,
@@ -257,7 +273,7 @@ pub async fn list(
     State(state): State<Arc<AppState>>,
     headers: HeaderMap,
 ) -> Result<Json<Vec<FriendInfo>>, ApiError> {
-    let claims = bearer(&headers, &state.jwt_secret)?;
+    let claims = bearer_active(&state, &headers)?;
     let rows = sqlx::query(
         "SELECT f.user_id AS owner_id,
                 CASE WHEN f.user_id = $1 THEN f.friend_id ELSE f.user_id END AS other_id,

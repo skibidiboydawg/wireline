@@ -3,9 +3,11 @@ use axum::extract::{ConnectInfo, Path, Query, State};
 use axum::http::{HeaderMap, StatusCode};
 use axum::Json;
 use dashmap::DashMap;
+use hmac::{Hmac, Mac};
 use jsonwebtoken::{decode, encode, DecodingKey, EncodingKey, Header, Validation};
 use serde::{Deserialize, Serialize};
 use serde_json::{json, Value};
+use sha2::Sha256;
 use skypeline_shared::{
     AddGroupMemberRequest, AuthResponse, ChannelInfo, CreateGroupRequest, EditMessageRequest,
     LoginRequest, MessageDto, RegisterRequest, RegisterResponse, ResendCodeRequest, StatusResponse,
@@ -14,6 +16,9 @@ use skypeline_shared::{
 use std::net::{IpAddr, SocketAddr};
 use std::sync::Arc;
 use std::time::{Duration, Instant, SystemTime, UNIX_EPOCH};
+use uuid::Uuid;
+
+type HmacSha256 = Hmac<Sha256>;
 
 pub(crate) type ApiError = (StatusCode, String);
 
@@ -74,31 +79,80 @@ impl IpGuard {
     }
 }
 
-/// Extracts the client IP from reverse-proxy headers (Cloudflare / Render / Nginx),
-/// falling back to the TCP peer address when present.
-pub fn extract_forwarded_ip(headers: &HeaderMap) -> Option<String> {
-    for header in ["cf-connecting-ip", "x-real-ip", "x-forwarded-for"] {
-        if let Some(val) = headers.get(header).and_then(|v| v.to_str().ok()) {
-            if let Some(first) = val.split(',').next().map(str::trim) {
-                if first.parse::<IpAddr>().is_ok() {
-                    return Some(first.to_string());
+fn is_trusted_proxy_ip(ip: IpAddr) -> bool {
+    match ip {
+        IpAddr::V4(v4) => {
+            let o = v4.octets();
+            v4.is_loopback()
+                || v4.is_private()
+                || v4.is_link_local()
+                || v4.is_unspecified()
+                // RFC 6598 carrier-grade / Render internal proxy hops (100.64.0.0/10)
+                || (o[0] == 100 && (o[1] & 0b1100_0000) == 64)
+        }
+        IpAddr::V6(v6) => {
+            let seg0 = v6.segments()[0];
+            v6.is_loopback()
+                || v6.is_unspecified()
+                || (seg0 & 0xfe00) == 0xfc00
+                || (seg0 & 0xffc0) == 0xfe80
+        }
+    }
+}
+
+/// Extracts the client IP from reverse-proxy headers only when `peer` is a
+/// trusted internal proxy hop (or `None` in unit tests). `X-Forwarded-For` is
+/// parsed right-to-left so client-injected leftmost entries are ignored, and
+/// arbitrary `CF-Connecting-IP` headers are ignored unless `TRUST_CF_HEADER=1`.
+pub fn extract_forwarded_ip(headers: &HeaderMap, peer: Option<SocketAddr>) -> Option<String> {
+    if let Some(addr) = peer {
+        if !is_trusted_proxy_ip(addr.ip()) {
+            return None;
+        }
+    }
+    if std::env::var("TRUST_CF_HEADER")
+        .ok()
+        .is_some_and(|v| v == "1" || v.eq_ignore_ascii_case("true"))
+    {
+        if let Some(val) = headers.get("cf-connecting-ip").and_then(|v| v.to_str().ok()) {
+            let trimmed = val.trim();
+            if trimmed.parse::<IpAddr>().is_ok() {
+                return Some(trimmed.to_string());
+            }
+        }
+    }
+    if let Some(val) = headers.get("x-forwarded-for").and_then(|v| v.to_str().ok()) {
+        let mut rightmost_valid: Option<IpAddr> = None;
+        for part in val.split(',').rev() {
+            if let Ok(ip) = part.trim().parse::<IpAddr>() {
+                rightmost_valid.get_or_insert(ip);
+                if !is_trusted_proxy_ip(ip) {
+                    return Some(ip.to_string());
                 }
             }
+        }
+        if let Some(ip) = rightmost_valid {
+            return Some(ip.to_string());
+        }
+    }
+    if let Some(val) = headers.get("x-real-ip").and_then(|v| v.to_str().ok()) {
+        let trimmed = val.trim();
+        if trimmed.parse::<IpAddr>().is_ok() {
+            return Some(trimmed.to_string());
         }
     }
     None
 }
 
 pub fn extract_client_ip(headers: &HeaderMap, peer: Option<SocketAddr>) -> String {
-    extract_forwarded_ip(headers)
+    extract_forwarded_ip(headers, peer)
         .or_else(|| peer.map(|p| p.ip().to_string()))
         .unwrap_or_else(|| "unknown".to_string())
 }
 
-/// Computes a privacy-preserving keyed IP subnet fingerprint (IPv4 /24, IPv6 /48)
-/// so stolen JWTs cannot be replayed from another network while tolerating minor ISP hops.
-pub fn ip_fingerprint(secret: &str, ip: &str) -> String {
-    let prefix = match ip.parse::<IpAddr>() {
+fn ip_subnet_prefix(ip: &str) -> String {
+    match ip.parse::<IpAddr>() {
+        Ok(addr) if addr.is_loopback() => "loopback".to_string(),
         Ok(IpAddr::V4(v4)) => {
             let [a, b, c, _] = v4.octets();
             format!("v4:{a}.{b}.{c}")
@@ -108,16 +162,24 @@ pub fn ip_fingerprint(secret: &str, ip: &str) -> String {
             format!("v6:{:x}:{:x}:{:x}", seg[0], seg[1], seg[2])
         }
         Err(_) => format!("raw:{ip}"),
-    };
-    let mut h1: u64 = 0xcbf2_9ce4_8422_2325;
-    let mut h2: u64 = 0x8422_2325_cbf2_9ce4;
-    for &b in secret.as_bytes().iter().chain(b":ip:").chain(prefix.as_bytes()) {
-        h1 ^= u64::from(b);
-        h1 = h1.wrapping_mul(0x0100_0000_01b3);
-        h2 = h2.rotate_left(7) ^ u64::from(b);
-        h2 = h2.wrapping_mul(0x9e37_79b9_7f4a_7c15);
     }
-    format!("{h1:016x}{h2:016x}")
+}
+
+/// Computes a cryptographic HMAC-SHA256 IP subnet fingerprint (IPv4 /24, IPv6 /48)
+/// so stolen JWTs cannot be replayed from another network while tolerating minor ISP hops.
+pub fn ip_fingerprint(secret: &str, ip: &str) -> String {
+    let prefix = ip_subnet_prefix(ip);
+    let mut mac = HmacSha256::new_from_slice(secret.as_bytes())
+        .expect("HMAC accepts any secret length");
+    mac.update(b"ip:");
+    mac.update(prefix.as_bytes());
+    let digest = mac.finalize().into_bytes();
+    let mut out = String::with_capacity(32);
+    for b in &digest[..16] {
+        use std::fmt::Write;
+        let _ = write!(&mut out, "{b:02x}");
+    }
+    out
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
@@ -173,16 +235,31 @@ pub fn verify_jwt(secret: &str, token: &str) -> Result<Claims, jsonwebtoken::err
     decode::<Claims>(token, &key, &Validation::default()).map(|d| d.claims)
 }
 
+#[derive(Clone, Debug)]
+pub struct WsTicket {
+    pub claims: Claims,
+    pub expires_at: i64,
+}
+
+#[derive(Serialize)]
+pub struct WsTicketResponse {
+    pub ticket: String,
+}
+
 /// Validates that an IP-bound JWT matches the incoming request's client IP subnet.
-pub fn verify_ip_binding(claims: &Claims, headers: &HeaderMap, secret: &str) -> Result<(), ApiError> {
+pub fn verify_ip_binding(
+    claims: &Claims,
+    headers: &HeaderMap,
+    peer: Option<SocketAddr>,
+    secret: &str,
+) -> Result<(), ApiError> {
     if let Some(expected_fp) = claims.ip_fp.as_deref() {
-        if let Some(req_ip) = extract_forwarded_ip(headers) {
-            if ip_fingerprint(secret, &req_ip) != expected_fp {
-                return Err((
-                    StatusCode::UNAUTHORIZED,
-                    "session bound to a different IP address — please sign in again".to_string(),
-                ));
-            }
+        let req_ip = extract_client_ip(headers, peer);
+        if req_ip != "unknown" && ip_fingerprint(secret, &req_ip) != expected_fp {
+            return Err((
+                StatusCode::UNAUTHORIZED,
+                "session bound to a different IP address — please sign in again".to_string(),
+            ));
         }
     }
     Ok(())
@@ -200,7 +277,56 @@ pub(crate) fn bearer(headers: &HeaderMap, secret: &str) -> Result<Claims, ApiErr
             "invalid or expired token".to_string(),
         )
     })?;
-    verify_ip_binding(&claims, headers, secret)?;
+    verify_ip_binding(&claims, headers, None, secret)?;
+    Ok(claims)
+}
+
+/// Verifies bearer JWT + in-memory revocation list (for deleted accounts).
+pub(crate) fn bearer_active(state: &AppState, headers: &HeaderMap) -> Result<Claims, ApiError> {
+    let claims = bearer(headers, &state.jwt_secret)?;
+    if state.revoked_users.contains_key(&claims.sub) {
+        return Err((
+            StatusCode::UNAUTHORIZED,
+            "account no longer exists".to_string(),
+        ));
+    }
+    Ok(claims)
+}
+
+/// Full verification with optional TCP peer IP binding + DB existence check.
+pub(crate) async fn require_existing_user(
+    state: &AppState,
+    headers: &HeaderMap,
+    peer: Option<SocketAddr>,
+) -> Result<Claims, ApiError> {
+    let raw = headers
+        .get(axum::http::header::AUTHORIZATION)
+        .and_then(|v| v.to_str().ok())
+        .and_then(|s| s.strip_prefix("Bearer "))
+        .ok_or((StatusCode::UNAUTHORIZED, "missing bearer token".to_string()))?;
+    let claims = verify_jwt(&state.jwt_secret, raw).map_err(|_| {
+        (
+            StatusCode::UNAUTHORIZED,
+            "invalid or expired token".to_string(),
+        )
+    })?;
+    verify_ip_binding(&claims, headers, peer, &state.jwt_secret)?;
+    if state.revoked_users.contains_key(&claims.sub) {
+        return Err((
+            StatusCode::UNAUTHORIZED,
+            "account no longer exists".to_string(),
+        ));
+    }
+    if !db::user_exists(&state.db, claims.sub)
+        .await
+        .map_err(internal)?
+    {
+        state.revoked_users.insert(claims.sub, unix_now());
+        return Err((
+            StatusCode::UNAUTHORIZED,
+            "account no longer exists".to_string(),
+        ));
+    }
     Ok(claims)
 }
 
@@ -365,6 +491,16 @@ pub async fn register(
     let email = req.email.trim().to_ascii_lowercase();
     let username = req.username.trim().to_string();
     validate_identity(&email, &username, &req.password)?;
+
+    if db::username_taken(&state.db, &username)
+        .await
+        .map_err(internal)?
+    {
+        return Err((
+            StatusCode::CONFLICT,
+            "that username is already taken".to_string(),
+        ));
+    }
 
     state.ip_guard.record(&reg_key, 3600);
     let response = neon_post(
@@ -587,11 +723,42 @@ pub async fn login(
     }))
 }
 
+/// `POST /api/ws-ticket` — issues a short-lived single-use random ticket for
+/// `/ws?ticket=...` so long-lived JWTs never appear in WebSocket URLs or proxy logs.
+pub async fn ws_ticket(
+    State(state): State<Arc<AppState>>,
+    ConnectInfo(peer): ConnectInfo<SocketAddr>,
+    headers: HeaderMap,
+) -> Result<Json<WsTicketResponse>, ApiError> {
+    let claims = require_existing_user(&state, &headers, Some(peer)).await?;
+    let rate_key = format!("ws-ticket:{}", claims.sub);
+    state.ip_guard.check(&rate_key, 30, 60)?;
+    state.ip_guard.record(&rate_key, 60);
+
+    let now = unix_now();
+    if state.ws_tickets.len() > 20_000 {
+        state.ws_tickets.retain(|_, t| t.expires_at >= now);
+    }
+    let ticket = format!(
+        "{}{}",
+        Uuid::new_v4().simple(),
+        Uuid::new_v4().simple()
+    );
+    state.ws_tickets.insert(
+        ticket.clone(),
+        WsTicket {
+            claims,
+            expires_at: now + 45,
+        },
+    );
+    Ok(Json(WsTicketResponse { ticket }))
+}
+
 pub async fn list_channels(
     State(state): State<Arc<AppState>>,
     headers: HeaderMap,
 ) -> Result<Json<Vec<ChannelInfo>>, ApiError> {
-    let claims = bearer(&headers, &state.jwt_secret)?;
+    let claims = bearer_active(&state, &headers)?;
     let channels = db::list_channels_for_user(&state.db, claims.sub)
         .await
         .map_err(internal)?;
@@ -631,7 +798,7 @@ pub async fn list_messages(
     Path(channel_id): Path<i64>,
     Query(query): Query<MessagesQuery>,
 ) -> Result<Json<Vec<MessageDto>>, ApiError> {
-    let claims = bearer(&headers, &state.jwt_secret)?;
+    let claims = bearer_active(&state, &headers)?;
     if !can_access_channel(&state, claims.sub, channel_id)
         .await
         .map_err(internal)?
@@ -651,7 +818,7 @@ pub async fn edit_message(
     Path(message_id): Path<i64>,
     Json(req): Json<EditMessageRequest>,
 ) -> Result<Json<StatusResponse>, ApiError> {
-    let claims = bearer(&headers, &state.jwt_secret)?;
+    let claims = bearer_active(&state, &headers)?;
     let trimmed = req.content.trim();
     if trimmed.is_empty() || trimmed.len() > 4000 {
         return Err((
@@ -694,7 +861,7 @@ pub async fn delete_message(
     headers: HeaderMap,
     Path(message_id): Path<i64>,
 ) -> Result<Json<StatusResponse>, ApiError> {
-    let claims = bearer(&headers, &state.jwt_secret)?;
+    let claims = bearer_active(&state, &headers)?;
     let Some(channel_id) = db::delete_message(&state.db, message_id, claims.sub)
         .await
         .map_err(internal)?
@@ -728,7 +895,7 @@ pub async fn open_dm(
     headers: HeaderMap,
     Path(peer_id): Path<i64>,
 ) -> Result<Json<ChannelInfo>, ApiError> {
-    let claims = bearer(&headers, &state.jwt_secret)?;
+    let claims = require_existing_user(&state, &headers, None).await?;
     if peer_id == claims.sub {
         return Err((StatusCode::BAD_REQUEST, "cannot DM yourself".to_string()));
     }
@@ -768,7 +935,10 @@ pub async fn create_group(
     headers: HeaderMap,
     Json(req): Json<CreateGroupRequest>,
 ) -> Result<Json<ChannelInfo>, ApiError> {
-    let claims = bearer(&headers, &state.jwt_secret)?;
+    let claims = require_existing_user(&state, &headers, None).await?;
+    let group_key = format!("group:{}", claims.sub);
+    state.ip_guard.check(&group_key, 10, 600)?;
+    state.ip_guard.record(&group_key, 600);
     let name = req.name.trim();
     if name.len() < 2 || name.len() > 64 {
         return Err((
@@ -817,7 +987,10 @@ pub async fn add_group_member(
     Path(channel_id): Path<i64>,
     Json(req): Json<AddGroupMemberRequest>,
 ) -> Result<Json<ChannelInfo>, ApiError> {
-    let claims = bearer(&headers, &state.jwt_secret)?;
+    let claims = require_existing_user(&state, &headers, None).await?;
+    let add_key = format!("group-add:{}", claims.sub);
+    state.ip_guard.check(&add_key, 30, 300)?;
+    state.ip_guard.record(&add_key, 300);
     let Some(ch) = db::get_channel(&state.db, channel_id)
         .await
         .map_err(internal)?
@@ -867,10 +1040,18 @@ pub async fn delete_account(
     State(state): State<Arc<AppState>>,
     headers: HeaderMap,
 ) -> Result<Json<StatusResponse>, ApiError> {
-    let claims = bearer(&headers, &state.jwt_secret)?;
+    let claims = bearer_active(&state, &headers)?;
+    state.revoked_users.insert(claims.sub, unix_now());
     let _ = state.hub.leave_voice(claims.sub);
     state.hub.online_users.remove(&claims.sub);
     state.hub.friend_cache.remove(&claims.sub);
+    state.hub.send(
+        hub::Scope::Users(vec![claims.sub]),
+        None,
+        &WsServerMsg::Error {
+            message: "Account permanently deleted.".to_string(),
+        },
+    );
 
     let former_friends = db::delete_user_account(&state.db, claims.sub)
         .await
@@ -927,5 +1108,42 @@ mod tests {
         assert!(guard.check("login:1.2.3.4", 2, 900).is_err());
         guard.clear("login:1.2.3.4");
         assert!(guard.check("login:1.2.3.4", 2, 900).is_ok());
+    }
+
+    #[test]
+    fn forwarded_ip_ignores_spoofed_headers_and_leftmost_xff() {
+        let mut headers = HeaderMap::new();
+        headers.insert("cf-connecting-ip", "9.9.9.9".parse().unwrap());
+        headers.insert("x-forwarded-for", "8.8.8.8, 203.0.113.42".parse().unwrap());
+        // Direct public TCP peer must ignore proxy headers completely.
+        let public_peer: SocketAddr = "198.51.100.7:12345".parse().unwrap();
+        assert_eq!(
+            extract_client_ip(&headers, Some(public_peer)),
+            "198.51.100.7"
+        );
+        // Behind trusted internal Render/Nginx proxy hop, pick rightmost non-internal XFF IP.
+        let proxy_peer: SocketAddr = "10.0.1.5:8080".parse().unwrap();
+        assert_eq!(
+            extract_client_ip(&headers, Some(proxy_peer)),
+            "203.0.113.42"
+        );
+    }
+
+    #[test]
+    fn ip_fingerprint_binds_subnet_and_treats_loopback_uniformly() {
+        let secret = "super_secret_test_key_123456";
+        assert_eq!(ip_fingerprint(secret, "127.0.0.1"), ip_fingerprint(secret, "::1"));
+        assert_eq!(
+            ip_fingerprint(secret, "203.0.113.10"),
+            ip_fingerprint(secret, "203.0.113.99")
+        );
+        assert_ne!(
+            ip_fingerprint(secret, "203.0.113.10"),
+            ip_fingerprint(secret, "198.51.100.10")
+        );
+        assert_ne!(
+            ip_fingerprint("other_secret_1234567890", "203.0.113.10"),
+            ip_fingerprint(secret, "203.0.113.10")
+        );
     }
 }

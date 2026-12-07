@@ -55,7 +55,7 @@ pub const DARK: Palette = Palette {
     hairline: Color32::from_rgb(0x24, 0x27, 0x2A),
     text_primary: Color32::from_rgb(0xF3, 0xEF, 0xE6),
     text_secondary: Color32::from_rgb(0xC3, 0xBC, 0xAE),
-    text_muted: Color32::from_rgb(0x9A, 0x93, 0x86),
+    text_muted: Color32::from_rgb(0xA6, 0x9F, 0x92),
     text_link: Color32::from_rgb(0xE6, 0xA2, 0x5E),
     accent: Color32::from_rgb(0xE6, 0xA2, 0x5E), // Signal copper on graphite
     accent_soft: Color32::from_rgb(0x31, 0x2B, 0x25),
@@ -83,7 +83,7 @@ pub const LIGHT: Palette = Palette {
     hairline: Color32::from_rgb(0xE9, 0xE1, 0xD4),
     text_primary: Color32::from_rgb(0x1F, 0x1A, 0x14),
     text_secondary: Color32::from_rgb(0x4A, 0x42, 0x38),
-    text_muted: Color32::from_rgb(0x6D, 0x64, 0x58),
+    text_muted: Color32::from_rgb(0x5F, 0x57, 0x4C),
     text_link: Color32::from_rgb(0x8A, 0x4B, 0x12),
     accent: Color32::from_rgb(0x8A, 0x4B, 0x12),
     accent_soft: Color32::from_rgb(0xF6, 0xE3, 0xCC),

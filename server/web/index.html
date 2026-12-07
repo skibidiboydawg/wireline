@@ -22,7 +22,7 @@
   --hairline: rgba(243, 239, 230, 0.07);
   --text-primary: #f3efe6;
   --text-secondary: #c3bcae;
-  --text-muted: #9a9386;
+  --text-muted: #a69f92;
   --text-link: #e6a25e;
   --accent: #e6a25e;
   --accent-hover: #f0b374;
@@ -51,7 +51,7 @@
   --hairline: #e9e1d4;
   --text-primary: #1f1a14;
   --text-secondary: #4a4238;
-  --text-muted: #6d6458;
+  --text-muted: #5f574c;
   --text-link: #8a4b12;
   --accent: #8a4b12;
   --accent-hover: #6f3a0b;
@@ -207,8 +207,8 @@ h1, h2, h3 { line-height: 1.15; letter-spacing: -0.02em; }
   animation: signalTravel 3.8s cubic-bezier(0.45, 0, 0.55, 1) infinite;
 }
 .auth-note {
-  font-family: var(--font-mono); font-size: 10px; letter-spacing: 0.16em;
-  text-transform: uppercase; color: var(--text-muted); text-align: center;
+  font-family: var(--font-ui); font-size: 12.5px; font-weight: 500;
+  letter-spacing: -0.005em; color: var(--text-secondary); text-align: center;
 }
 @keyframes signalTravel {
   0% { transform: translateX(-100%); opacity: 0; }
@@ -324,7 +324,7 @@ h1, h2, h3 { line-height: 1.15; letter-spacing: -0.02em; }
   border-radius: 4px; padding: 1px 5px; flex-shrink: 0; user-select: none;
 }
 .sec-row { display: flex; align-items: center; justify-content: space-between; padding: 2px 4px; }
-.sec-label { font-size: 10.5px; font-weight: 700; color: var(--text-muted); letter-spacing: 0.06em; text-transform: uppercase; }
+.sec-label { font-size: 12px; font-weight: 600; color: var(--text-secondary); letter-spacing: -0.005em; }
 
 .dm-list { flex: 1; overflow-y: auto; display: flex; flex-direction: column; gap: 2px; }
 .dm-card {
@@ -341,7 +341,7 @@ h1, h2, h3 { line-height: 1.15; letter-spacing: -0.02em; }
 .dm-meta { flex: 1; min-width: 0; }
 .dm-top { display: flex; align-items: baseline; justify-content: space-between; gap: 6px; }
 .dm-name { font-size: 14px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.dm-time { font-family: var(--font-mono); font-size: 11px; color: var(--text-muted); flex-shrink: 0; font-variant-numeric: tabular-nums; text-align: right; }
+.dm-time { font-size: 11px; color: var(--text-muted); flex-shrink: 0; font-variant-numeric: tabular-nums; text-align: right; }
 .dm-prev { font-size: 12.5px; color: var(--text-muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; margin-top: 1px; }
 
 .call-float-card {
@@ -431,7 +431,7 @@ h1, h2, h3 { line-height: 1.15; letter-spacing: -0.02em; }
 .resize-grip:hover span { background: var(--accent); }
 
 /* Chat Stream — Crisp Left-Aligned Wireline Studio Feed (Linear / Raycast aesthetic) */
-.msg-scroll { flex: 1; overflow-y: auto; padding: 8px 0 16px; }
+.msg-scroll { flex: 1; overflow-y: auto; padding: 8px 0 16px; scroll-padding-bottom: 16px; }
 .msg-column { width: 100%; display: flex; flex-direction: column; }
 .chat-intro {
   padding: 20px 24px 18px; border-bottom: 1px solid var(--hairline); margin-bottom: 8px;
@@ -439,7 +439,7 @@ h1, h2, h3 { line-height: 1.15; letter-spacing: -0.02em; }
 }
 .date-sep {
   display: flex; align-items: center; gap: 12px; margin: 16px 24px 10px;
-  color: var(--text-muted); font-size: 11px; font-weight: 700; letter-spacing: 0.06em; text-transform: uppercase;
+  color: var(--text-secondary); font-size: 12px; font-weight: 600;
 }
 .date-sep::before, .date-sep::after { content: ''; flex: 1; height: 1px; background: var(--hairline); }
 .call-event-card {
@@ -447,9 +447,9 @@ h1, h2, h3 { line-height: 1.15; letter-spacing: -0.02em; }
   background: var(--surface); border: 1px solid var(--border); color: var(--text-secondary);
   font-size: 13px; font-weight: 500; display: flex; align-items: center; justify-content: space-between; gap: 10px;
 }
-.call-event-card.missed { border-color: rgba(239, 68, 68, 0.35); background: rgba(239, 68, 68, 0.06); }
+.call-event-card.missed { border-color: rgba(224, 108, 117, 0.35); background: rgba(224, 108, 117, 0.07); }
 .call-event-left { display: flex; align-items: center; gap: 9px; min-width: 0; }
-.call-event-ts { font-family: var(--font-mono); font-size: 11.5px; color: var(--text-muted); flex-shrink: 0; }
+.call-event-ts { font-size: 11.5px; color: var(--text-muted); flex-shrink: 0; font-variant-numeric: tabular-nums; }
 
 .msg-row {
   position: relative; display: flex; align-items: flex-start; gap: 12px;
@@ -466,7 +466,7 @@ h1, h2, h3 { line-height: 1.15; letter-spacing: -0.02em; }
   width: 36px; flex-shrink: 0; display: flex; justify-content: center; padding-top: 2px;
 }
 .msg-hover-ts {
-  font-family: var(--font-mono); font-size: 10.5px; color: var(--text-muted);
+  font-size: 10.5px; color: var(--text-muted);
   opacity: 0; transition: opacity 100ms ease; user-select: none; line-height: 22px; font-variant-numeric: tabular-nums;
 }
 .msg-row:hover .msg-hover-ts { opacity: 1; }
@@ -477,12 +477,11 @@ h1, h2, h3 { line-height: 1.15; letter-spacing: -0.02em; }
 .msg-author { font-size: 14.5px; font-weight: 600; color: var(--text-primary); }
 .msg-row.mine .msg-author { color: var(--accent); }
 .msg-you-tag {
-  font-family: var(--font-mono); font-size: 10px; font-weight: 700;
-  color: var(--accent); background: var(--accent-soft); padding: 1px 5px; border-radius: 4px;
-  letter-spacing: 0.04em; text-transform: uppercase;
+  font-size: 10.5px; font-weight: 600;
+  color: var(--accent); background: var(--accent-soft); padding: 1px 6px; border-radius: 4px;
 }
 .msg-ts {
-  font-family: var(--font-mono); font-size: 11.5px; color: var(--text-muted);
+  font-size: 11.5px; color: var(--text-muted);
   font-variant-numeric: tabular-nums;
 }
 .msg-edited { font-size: 11px; color: var(--text-muted); margin-left: 5px; }
@@ -490,6 +489,32 @@ h1, h2, h3 { line-height: 1.15; letter-spacing: -0.02em; }
   font-size: var(--chat-font-size, 15.5px); line-height: 1.52; color: var(--text-primary);
   word-break: break-word; overflow-wrap: anywhere; max-width: 82ch; width: 100%;
 }
+.msg-image {
+  display: block; margin-top: 6px; border-radius: 9px; border: 1px solid var(--border);
+  background: var(--surface); max-width: min(420px, 100%); max-height: 360px;
+  width: auto; height: auto; cursor: zoom-in; object-fit: cover;
+  transition: border-color 140ms ease, transform 140ms ease;
+}
+.msg-image:hover { border-color: var(--accent); }
+.msg-image:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.composer-preview {
+  display: flex; align-items: center; gap: 10px; margin-bottom: 6px; padding: 8px 10px;
+  background: var(--surface); border: 1px solid var(--border); border-radius: 9px;
+}
+.composer-preview img {
+  width: 52px; height: 52px; border-radius: 6px; object-fit: cover; border: 1px solid var(--border);
+}
+.composer-preview .preview-meta { flex: 1; min-width: 0; font-size: 12.5px; color: var(--text-secondary); }
+.composer-preview .preview-meta b { display: block; color: var(--text-primary); font-weight: 600; font-size: 13px; }
+.composer-preview .preview-bar {
+  height: 3px; border-radius: 2px; background: var(--border); margin-top: 6px; overflow: hidden;
+}
+.composer-preview .preview-bar > span { display: block; height: 100%; background: var(--accent); width: 0%; transition: width 160ms ease; }
+.lightbox {
+  position: fixed; inset: 0; z-index: 200; background: rgba(9, 9, 11, 0.86);
+  display: flex; align-items: center; justify-content: center; padding: 32px; cursor: zoom-out;
+}
+.lightbox img { max-width: 100%; max-height: 100%; border-radius: 8px; box-shadow: 0 24px 80px rgba(0,0,0,.5); }
 .reply-chip {
   font-size: 12.5px; color: var(--text-secondary); background: var(--surface);
   border: 1px solid var(--hairline); border-left: 2.5px solid var(--accent);
@@ -755,6 +780,7 @@ h1, h2, h3 { line-height: 1.15; letter-spacing: -0.02em; }
   .hover-bar { right: 12px; }
   .composer-dock { padding: 6px 12px 12px; }
   .send-btn .send-lbl { display: none; }
+  .msg-image { max-width: 100%; max-height: 300px; }
   .settings-modal { flex-direction: column; width: calc(100vw - 20px); height: calc(100vh - 24px); }
   .settings-nav { width: 100%; flex-direction: row; flex-wrap: wrap; border-right: none; border-bottom: 1px solid var(--hairline); padding: 10px 12px; }
   .settings-content { padding: 18px 16px; }
@@ -772,28 +798,29 @@ h1, h2, h3 { line-height: 1.15; letter-spacing: -0.02em; }
 
   // Crisp inline SVG icons (zero external CDN needed on restricted Chromebooks)
   const SVG = {
-    chat: '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 11.5a8.38 8.38 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.38 8.38 0 0 1-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.38 8.38 0 0 1 3.8-.9h.5a8.48 8.48 0 0 1 8 8v.5z"/></svg>',
-    users: '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>',
-    phone: '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72 12.84 12.84 0 0 0 .7 2.81 2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45 12.84 12.84 0 0 0 2.81.7A2 2 0 0 1 22 16.92z"/></svg>',
-    phoneOff: '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10.68 13.31a16 16 0 0 0 3.41 2.6l1.27-1.27a2 2 0 0 1 2.11-.45 12.84 12.84 0 0 0 2.81.7 2 2 0 0 1 1.72 2v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.42 19.42 0 0 1-3.33-2.67m-2.67-3.34a19.79 19.79 0 0 1-3.07-8.63A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72 12.84 12.84 0 0 0 .7 2.81 2 2 0 0 1-.45 2.11L8.09 9.91"/><line x1="23" y1="1" x2="1" y2="23"/></svg>',
-    screen: '<svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="3" width="20" height="14" rx="2"/><line x1="8" y1="21" x2="16" y2="21"/><line x1="12" y1="17" x2="12" y2="21"/><polyline points="9 10 12 7 15 10"/><line x1="12" y1="7" x2="12" y2="14"/></svg>',
-    mic: '<svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 1a3 3 0 0 0-3 3v8a3 3 0 0 0 6 0V4a3 3 0 0 0-3-3z"/><path d="M19 10v2a7 7 0 0 1-14 0v-2"/><line x1="12" y1="19" x2="12" y2="23"/><line x1="8" y1="23" x2="16" y2="23"/></svg>',
-    micOff: '<svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="1" y1="1" x2="23" y2="23"/><path d="M9 9v3a3 3 0 0 0 5.12 2.12M15 9.34V4a3 3 0 0 0-5.94-.6"/><path d="M17 16.95A7 7 0 0 1 5 12v-2m14 0v2a7 7 0 0 1-.11 1.23"/><line x1="12" y1="19" x2="12" y2="23"/><line x1="8" y1="23" x2="16" y2="23"/></svg>',
-    headphones: '<svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 18v-6a9 9 0 0 1 18 0v6"/><path d="M21 19a2 2 0 0 1-2 2h-1a2 2 0 0 1-2-2v-3a2 2 0 0 1 2-2h3zM3 19a2 2 0 0 0 2 2h1a2 2 0 0 0 2-2v-3a2 2 0 0 0-2-2H3z"/></svg>',
-    gear: '<svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>',
-    sun: '<svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="5"/><line x1="12" y1="1" x2="12" y2="3"/><line x1="12" y1="21" x2="12" y2="23"/><line x1="4.22" y1="4.22" x2="5.64" y2="5.64"/><line x1="18.36" y1="18.36" x2="19.78" y2="19.78"/><line x1="1" y1="12" x2="3" y2="12"/><line x1="21" y1="12" x2="23" y2="12"/><line x1="4.22" y1="19.78" x2="5.64" y2="18.36"/><line x1="18.36" y1="5.64" x2="19.78" y2="4.22"/></svg>',
-    moon: '<svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg>',
-    search: '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>',
-    plus: '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>',
-    smile: '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="M8 14s1.5 2 4 2 4-2 4-2"/><line x1="9" y1="9" x2="9.01" y2="9"/><line x1="15" y1="9" x2="15.01" y2="9"/></svg>',
-    send: '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><line x1="22" y1="2" x2="11" y2="13"/><polygon points="22 2 15 22 11 13 2 9 22 2"/></svg>',
-    reply: '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 14 4 9 9 4"/><path d="M20 20v-7a4 4 0 0 0-4-4H4"/></svg>',
-    edit: '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20h9"/><path d="M16.5 3.5a2.121 2.121 0 0 1 3 3L7 19l-4 1 1-4L16.5 3.5z"/></svg>',
-    trash: '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/><path d="M10 11v6"/><path d="M14 11v6"/></svg>',
-    check: '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>',
-    x: '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>',
-    menu: '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="3" y1="6" x2="21" y2="6"/><line x1="3" y1="12" x2="21" y2="12"/><line x1="3" y1="18" x2="21" y2="18"/></svg>',
-    userPlus: '<svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M16 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="8.5" cy="7" r="4"/><line x1="20" y1="8" x2="20" y2="14"/><line x1="23" y1="11" x2="17" y2="11"/></svg>',
+    chat: '<svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 11.5a8.38 8.38 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.38 8.38 0 0 1-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.38 8.38 0 0 1 3.8-.9h.5a8.48 8.48 0 0 1 8 8v.5z"/></svg>',
+    users: '<svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>',
+    phone: '<svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72 12.84 12.84 0 0 0 .7 2.81 2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45 12.84 12.84 0 0 0 2.81.7A2 2 0 0 1 22 16.92z"/></svg>',
+    phoneOff: '<svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10.68 13.31a16 16 0 0 0 3.41 2.6l1.27-1.27a2 2 0 0 1 2.11-.45 12.84 12.84 0 0 0 2.81.7 2 2 0 0 1 1.72 2v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.42 19.42 0 0 1-3.33-2.67m-2.67-3.34a19.79 19.79 0 0 1-3.07-8.63A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72 12.84 12.84 0 0 0 .7 2.81 2 2 0 0 1-.45 2.11L8.09 9.91"/><line x1="23" y1="1" x2="1" y2="23"/></svg>',
+    screen: '<svg aria-hidden="true" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="3" width="20" height="14" rx="2"/><line x1="8" y1="21" x2="16" y2="21"/><line x1="12" y1="17" x2="12" y2="21"/><polyline points="9 10 12 7 15 10"/><line x1="12" y1="7" x2="12" y2="14"/></svg>',
+    mic: '<svg aria-hidden="true" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 1a3 3 0 0 0-3 3v8a3 3 0 0 0 6 0V4a3 3 0 0 0-3-3z"/><path d="M19 10v2a7 7 0 0 1-14 0v-2"/><line x1="12" y1="19" x2="12" y2="23"/><line x1="8" y1="23" x2="16" y2="23"/></svg>',
+    micOff: '<svg aria-hidden="true" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="1" y1="1" x2="23" y2="23"/><path d="M9 9v3a3 3 0 0 0 5.12 2.12M15 9.34V4a3 3 0 0 0-5.94-.6"/><path d="M17 16.95A7 7 0 0 1 5 12v-2m14 0v2a7 7 0 0 1-.11 1.23"/><line x1="12" y1="19" x2="12" y2="23"/><line x1="8" y1="23" x2="16" y2="23"/></svg>',
+    headphones: '<svg aria-hidden="true" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 18v-6a9 9 0 0 1 18 0v6"/><path d="M21 19a2 2 0 0 1-2 2h-1a2 2 0 0 1-2-2v-3a2 2 0 0 1 2-2h3zM3 19a2 2 0 0 0 2 2h1a2 2 0 0 0 2-2v-3a2 2 0 0 0-2-2H3z"/></svg>',
+    gear: '<svg aria-hidden="true" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>',
+    sun: '<svg aria-hidden="true" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="5"/><line x1="12" y1="1" x2="12" y2="3"/><line x1="12" y1="21" x2="12" y2="23"/><line x1="4.22" y1="4.22" x2="5.64" y2="5.64"/><line x1="18.36" y1="18.36" x2="19.78" y2="19.78"/><line x1="1" y1="12" x2="3" y2="12"/><line x1="21" y1="12" x2="23" y2="12"/><line x1="4.22" y1="19.78" x2="5.64" y2="18.36"/><line x1="18.36" y1="5.64" x2="19.78" y2="4.22"/></svg>',
+    moon: '<svg aria-hidden="true" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg>',
+    search: '<svg aria-hidden="true" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>',
+    plus: '<svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>',
+    smile: '<svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="M8 14s1.5 2 4 2 4-2 4-2"/><line x1="9" y1="9" x2="9.01" y2="9"/><line x1="15" y1="9" x2="15.01" y2="9"/></svg>',
+    send: '<svg aria-hidden="true" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><line x1="22" y1="2" x2="11" y2="13"/><polygon points="22 2 15 22 11 13 2 9 22 2"/></svg>',
+    photo: '<svg aria-hidden="true" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="2" ry="2"/><circle cx="8.5" cy="8.5" r="1.5"/><polyline points="21 15 16 10 5 21"/></svg>',
+    reply: '<svg aria-hidden="true" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 14 4 9 9 4"/><path d="M20 20v-7a4 4 0 0 0-4-4H4"/></svg>',
+    edit: '<svg aria-hidden="true" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20h9"/><path d="M16.5 3.5a2.121 2.121 0 0 1 3 3L7 19l-4 1 1-4L16.5 3.5z"/></svg>',
+    trash: '<svg aria-hidden="true" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/><path d="M10 11v6"/><path d="M14 11v6"/></svg>',
+    check: '<svg aria-hidden="true" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>',
+    x: '<svg aria-hidden="true" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>',
+    menu: '<svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="3" y1="6" x2="21" y2="6"/><line x1="3" y1="12" x2="21" y2="12"/><line x1="3" y1="18" x2="21" y2="18"/></svg>',
+    userPlus: '<svg aria-hidden="true" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M16 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="8.5" cy="7" r="4"/><line x1="20" y1="8" x2="20" y2="14"/><line x1="23" y1="11" x2="17" y2="11"/></svg>',
   };
 
   // Studio Web Audio synthesizer matching the desktop app
@@ -867,6 +894,8 @@ h1, h2, h3 { line-height: 1.15; letter-spacing: -0.02em; }
     streamMinimized: false,
     mobileSidebarOpen: false,
     showAttachMenu: false,
+    pendingImage: null, // { id, url, thumb_url, width, height, preview, uploading }
+    lightbox: null,
     chatSearch: '',
     msgSearchOpen: false,
     msgSearch: '',
@@ -926,6 +955,11 @@ h1, h2, h3 { line-height: 1.15; letter-spacing: -0.02em; }
   function esc(s) {
     return String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
   }
+  // Only the image host may be referenced, even though the server already
+  // validates before storing. Guards against a tampered database row.
+  function imgUrl(u) {
+    return typeof u === 'string' && /^https:\/\/i\.ibb\.co\/[A-Za-z0-9._~\/-]+$/.test(u) ? u : '';
+  }
   function fmtTime(sec) {
     const d = new Date(sec * 1000);
     return d.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
@@ -938,6 +972,12 @@ h1, h2, h3 { line-height: 1.15; letter-spacing: -0.02em; }
     if (k(d) === k(y)) return 'Yesterday';
     return d.toLocaleDateString();
   }
+  function safeAvatarUrl(mime, b64) {
+    if (!['image/png', 'image/jpeg', 'image/webp'].includes(mime)) return null;
+    if (typeof b64 !== 'string' || !/^[A-Za-z0-9+/=\s]+$/.test(b64)) return null;
+    return `data:${mime};base64,${b64.replace(/\s+/g, '')}`;
+  }
+
   function renderMd(raw) {
     const parts = raw.split('```');
     return parts.map((part, i) => {
@@ -946,15 +986,25 @@ h1, h2, h3 { line-height: 1.15; letter-spacing: -0.02em; }
         return `<div class="code-block">${esc(clean)}</div>`;
       }
       let h = esc(part);
-      h = h.replace(/\|\|([^|]+)\|\|/g, '<span class="spoiler" onclick="this.classList.toggle(\'open\')">$1</span>');
+      // Protect URLs before inline formatting so underscores/asterisks inside URLs stay intact.
+      const urls = [];
+      h = h.replace(/(https?:\/\/[^\s<]+)/g, (m) => {
+        const idx = urls.length;
+        urls.push(m);
+        return `\u0000URL${idx}\u0000`;
+      });
+      h = h.replace(/\|\|([^|]+)\|\|/g, '<span class="spoiler" tabindex="0" role="button" aria-label="Reveal hidden text">$1</span>');
       h = h.replace(/`([^`]+)`/g, '<span class="code-inline">$1</span>');
       h = h.replace(/\*\*([^*]+)\*\*/g, '<strong>$1</strong>');
       h = h.replace(/__([^_]+)__/g, '<u>$1</u>');
       h = h.replace(/~~([^~]+)~~/g, '<s>$1</s>');
       h = h.replace(/\*([^*]+)\*/g, '<em>$1</em>');
-      h = h.replace(/(https?:\/\/[^\s<]+)/g, '<a href="$1" target="_blank" rel="noopener" style="color:inherit;text-decoration:underline">$1</a>');
       h = h.replace(/(^|\s)(@[A-Za-z0-9_]+)/g, '$1<span class="mention">$2</span>');
       h = h.replace(/^&gt; (.+)$/gm, '<div style="border-left:3px solid currentColor;padding-left:8px;opacity:.85">$1</div>');
+      h = h.replace(/\u0000URL(\d+)\u0000/g, (_, idx) => {
+        const u = urls[Number(idx)] || '';
+        return `<a href="${u}" target="_blank" rel="noopener noreferrer" style="color:inherit;text-decoration:underline">${u}</a>`;
+      });
       return h.replace(/\n/g, '<br>');
     }).join('');
   }
@@ -963,10 +1013,13 @@ h1, h2, h3 { line-height: 1.15; letter-spacing: -0.02em; }
     const headers = Object.assign({ 'Content-Type': 'application/json' }, opts.headers || {});
     if (state.session?.token) headers['Authorization'] = 'Bearer ' + state.session.token;
     const ctrl = new AbortController();
-    const timer = setTimeout(() => ctrl.abort(), 20000);
+    const timeoutMs = Number(opts.timeout) || 20000;
+    const timer = setTimeout(() => ctrl.abort(), timeoutMs);
     let res;
     try {
-      res = await fetch(BASE + path, Object.assign({}, opts, { headers, signal: ctrl.signal }));
+      const init = Object.assign({}, opts, { headers, signal: ctrl.signal });
+      delete init.timeout;
+      res = await fetch(BASE + path, init);
     } catch (e) {
       if (e.name === 'AbortError') throw new Error('Server timed out — please try again in a few seconds.');
       throw e;
@@ -982,12 +1035,29 @@ h1, h2, h3 { line-height: 1.15; letter-spacing: -0.02em; }
   }
 
   // WebSocket + reconnect
-  let ws = null, pingTimer = null, reconTimer = null;
+  let ws = null, pingTimer = null, reconTimer = null, wsGen = 0;
   function wsSend(obj) { if (ws && ws.readyState === 1) ws.send(JSON.stringify(obj)); }
-  function connectWs() {
+  async function connectWs() {
     if (!state.session) return;
+    const gen = ++wsGen;
     if (ws) { try { ws.close(); } catch {} }
-    ws = new WebSocket(`${WS_BASE}/ws?token=${encodeURIComponent(state.session.token)}`);
+    let wsUrl = `${WS_BASE}/ws?token=${encodeURIComponent(state.session.token)}`;
+    try {
+      const res = await fetch(BASE + '/api/ws-ticket', {
+        method: 'POST',
+        headers: { 'Authorization': 'Bearer ' + state.session.token }
+      });
+      if (res.status === 401) {
+        if (state.session) signOut('Session expired.');
+        return;
+      }
+      if (res.ok) {
+        const data = await res.json();
+        if (data && data.ticket) wsUrl = `${WS_BASE}/ws?ticket=${encodeURIComponent(data.ticket)}`;
+      }
+    } catch {}
+    if (!state.session || gen !== wsGen) return;
+    ws = new WebSocket(wsUrl);
     ws.onopen = () => {
       state.connected = true;
       wsSend({ type: 'set_presence', status: state.prefs.status });
@@ -1154,6 +1224,7 @@ h1, h2, h3 { line-height: 1.15; letter-spacing: -0.02em; }
   async function selectChannel(id) {
     state.selectedChannel = id;
     state.draft = '';
+    state.pendingImage = null;
     state.mobileSidebarOpen = false;
     delete state.unread[id];
     state.replyTo = null; state.editingId = null; state.msgSearchOpen = false; state.msgSearch = '';
@@ -1312,17 +1383,69 @@ h1, h2, h3 { line-height: 1.15; letter-spacing: -0.02em; }
   function sendDraft() {
     const inp = document.getElementById('draft-input');
     const text = (inp ? inp.value : state.draft).trim();
-    if (!text || !state.selectedChannel) return;
+    const image = state.pendingImage && state.pendingImage.id ? state.pendingImage : null;
+    if ((!text && !image) || !state.selectedChannel) return;
+    if (state.pendingImage && !state.pendingImage.id) return; // still uploading
     const replyId = state.replyTo?.id || null;
     // Clear draft BEFORE wsSend so fast/synchronous echoes can never restore stale draft text!
     state.draft = '';
     if (inp) inp.value = '';
     state.replyTo = null;
     state.showAttachMenu = false;
-    wsSend({ type: 'send_message', channel_id: state.selectedChannel, content: text, reply_to_id: replyId });
+    state.pendingImage = null;
+    wsSend({
+      type: 'send_message',
+      channel_id: state.selectedChannel,
+      content: text,
+      reply_to_id: replyId,
+      image_id: image ? image.id : null,
+    });
     SFX.send();
     render();
     setTimeout(() => { const el = document.getElementById('draft-input'); if (el) el.focus(); }, 10);
+  }
+
+  function readFileAsDataUrl(file) {
+    return new Promise((resolve, reject) => {
+      const fr = new FileReader();
+      fr.onload = () => resolve(String(fr.result || ''));
+      fr.onerror = () => reject(new Error('Could not read the selected file.'));
+      fr.readAsDataURL(file);
+    });
+  }
+
+  // Uploads through the server (the ImgBB key never reaches the browser) and
+  // stores the returned opaque id used by the `send_message` frame.
+  async function attachImage(file) {
+    if (!file) return;
+    if (!/^image\/(jpeg|png|webp)$/.test(file.type)) {
+      pushToast('Photo', 'Choose a JPEG, PNG or WebP image.', null);
+      return;
+    }
+    if (file.size > 9 * 1024 * 1024) {
+      pushToast('Photo', 'That image is over 9 MB. Please pick a smaller one.', null);
+      return;
+    }
+    let preview = '';
+    try { preview = await readFileAsDataUrl(file); } catch (e) { pushToast('Photo', e.message, null); return; }
+    state.showAttachMenu = false;
+    state.pendingImage = { uploading: true, preview, width: 0, height: 0 };
+    render();
+    try {
+      const dataUrl = preview;
+      const comma = dataUrl.indexOf(',');
+      const base64 = comma >= 0 ? dataUrl.slice(comma + 1) : '';
+      const res = await api('/api/images', {
+        method: 'POST',
+        body: JSON.stringify({ mime: file.type, data_base64: base64 }),
+        timeout: 90000,
+      });
+      state.pendingImage = { ...res, uploading: false, preview };
+    } catch (e) {
+      state.pendingImage = null;
+      pushToast('Photo', e.message || 'Image upload failed.', null);
+    }
+    render();
   }
 
   function renderTyping() {
@@ -1362,7 +1485,7 @@ h1, h2, h3 { line-height: 1.15; letter-spacing: -0.02em; }
     if (!txt) return '';
     if (txt === '[[call:started]]') return 'Started a call';
     if (txt === '[[call:missed]]') return 'Missed call';
-    if (txt.startsWith('[[call:ended:') && txt.endsWith(']]')) return 'Call ended · ' + txt.slice(13, -2);
+    if (txt.startsWith('[[call:ended:') && txt.endsWith(']]')) return 'Call ended (' + txt.slice(13, -2) + ')';
     return txt;
   }
 
@@ -1374,8 +1497,11 @@ h1, h2, h3 { line-height: 1.15; letter-spacing: -0.02em; }
     if (!state.avatarRequested[key]) {
       state.avatarRequested[key] = true;
       api(`/api/avatar/${userId}`).then(info => {
-        state.avatars[userId] = { hash: info.hash, url: `data:${info.mime};base64,${info.data_base64}` };
-        render();
+        const url = safeAvatarUrl(info.mime, info.data_base64);
+        if (url) {
+          state.avatars[userId] = { hash: info.hash, url };
+          render();
+        }
       }).catch(() => {});
     }
     return cached?.url || null;
@@ -1427,7 +1553,8 @@ h1, h2, h3 { line-height: 1.15; letter-spacing: -0.02em; }
       const info = await api('/api/avatar', { method: 'POST', body: JSON.stringify({ mime, data_base64: b64, hash }) });
       state.session.avatar_hash = info.hash;
       localStorage.setItem('wl_session', JSON.stringify(state.session));
-      state.avatars[info.user_id] = { hash: info.hash, url: `data:${info.mime};base64,${info.data_base64}` };
+      const avUrl = safeAvatarUrl(info.mime, info.data_base64);
+      if (avUrl) state.avatars[info.user_id] = { hash: info.hash, url: avUrl };
       pushToast('Profile Picture', 'Updated successfully!', null);
       SFX.react();
       render();
@@ -1509,7 +1636,7 @@ h1, h2, h3 { line-height: 1.15; letter-spacing: -0.02em; }
             <button type="button" data-open-legal="privacy">Privacy policy</button>
             <button type="button" data-open-legal="terms">Terms of service</button>
             <button type="button" data-open-legal="cookies">Storage &amp; cookies</button>
-            <span>Wireline · support@wireline.app</span>
+            <span>support@wireline.app</span>
           </footer>
         </div>
         ${state.legalModal ? renderLegalModal() : ''}
@@ -1578,13 +1705,13 @@ h1, h2, h3 { line-height: 1.15; letter-spacing: -0.02em; }
 
           <div class="side-body">
             <div class="seg-switch">
-              <button class="seg-btn ${!onPeople ? 'active' : ''}" id="nav-chats">${SVG.chat} Chats</button>
-              <button class="seg-btn ${onPeople ? 'active' : ''}" id="nav-people">${SVG.users} People ${pendingIn > 0 ? `<span class="pill-badge badge-pop">${pendingIn}</span>` : ''}</button>
+              <button class="seg-btn ${!onPeople ? 'active' : ''}" id="nav-chats" aria-pressed="${!onPeople}">${SVG.chat} Chats</button>
+              <button class="seg-btn ${onPeople ? 'active' : ''}" id="nav-people" aria-pressed="${onPeople}">${SVG.users} People ${pendingIn > 0 ? `<span class="pill-badge badge-pop">${pendingIn}</span>` : ''}</button>
             </div>
-            <div class="search-pill">${SVG.search}<input id="side-search" placeholder="Search conversations..." value="${esc(state.chatSearch)}" /><span class="kbd-hint">Ctrl K</span></div>
+            <div class="search-pill">${SVG.search}<input id="side-search" aria-label="Search conversations" placeholder="Search conversations..." value="${esc(state.chatSearch)}" /><span class="kbd-hint">Ctrl K</span></div>
             <div class="sec-row" style="position:relative">
-              <span class="sec-label">CONVERSATIONS</span>
-              <button class="icon-btn" style="width:24px;height:24px" id="btn-new-dm" title="New Chat or Group" aria-label="New chat or group">${SVG.plus}</button>
+              <span class="sec-label">Conversations</span>
+              <button class="icon-btn" style="width:24px;height:24px" id="btn-new-dm" title="New Chat or Group" aria-label="New chat or group" aria-expanded="${state.showNewMenu}" aria-haspopup="menu">${SVG.plus}</button>
               ${state.showNewMenu ? `
                 <div class="popover new-menu ${animNewMenu ? 'modal-enter' : ''}" id="new-chat-menu" onclick="event.stopPropagation()">
                   <button class="menu-item" id="act-new-group">
@@ -1624,12 +1751,12 @@ h1, h2, h3 { line-height: 1.15; letter-spacing: -0.02em; }
 
           ${state.inVoice ? `
             <div class="call-float-card">
-              <div style="font-size:13px;font-weight:600;color:var(--success)">Voice Active ${state.sharing ? '· Sharing' : ''}</div>
+              <div style="font-size:13px;font-weight:600;color:var(--success)">Voice active${state.sharing ? ' (sharing)' : ''}</div>
               <div class="call-float-btns">
-                <button id="side-mute" class="${state.muted ? 'on-danger' : ''}" title="Mute">${state.muted ? SVG.micOff : SVG.mic}</button>
-                <button id="side-deaf" class="${state.deafened ? 'on-danger' : ''}" title="Deafen">${SVG.headphones}</button>
-                <button id="side-share" class="${state.sharing ? 'on-success' : ''}" title="Share Screen">${SVG.screen}</button>
-                <button id="side-hangup" class="on-danger" title="End Call">${SVG.phoneOff}</button>
+                <button id="side-mute" class="${state.muted ? 'on-danger' : ''}" title="Mute" aria-label="${state.muted ? 'Unmute microphone' : 'Mute microphone'}" aria-pressed="${state.muted}">${state.muted ? SVG.micOff : SVG.mic}</button>
+                <button id="side-deaf" class="${state.deafened ? 'on-danger' : ''}" title="Deafen" aria-label="${state.deafened ? 'Undeafen audio' : 'Deafen audio'}" aria-pressed="${state.deafened}">${SVG.headphones}</button>
+                <button id="side-share" class="${state.sharing ? 'on-success' : ''}" title="Share Screen" aria-label="${state.sharing ? 'Stop sharing screen' : 'Share screen'}" aria-pressed="${state.sharing}">${SVG.screen}</button>
+                <button id="side-hangup" class="on-danger" title="End Call" aria-label="End call">${SVG.phoneOff}</button>
               </div>
             </div>` : state.incomingCall ? `
             <div class="call-float-card" style="border-color:var(--accent)">
@@ -1653,6 +1780,7 @@ h1, h2, h3 { line-height: 1.15; letter-spacing: -0.02em; }
       ${state.showAddMember && activeCh?.kind === 'group' ? renderAddMemberModal(activeCh, animAddMember) : ''}
       ${state.profileView ? renderUserProfileCard(animProfileView) : ''}
       ${state.legalModal ? renderLegalModal() : ''}
+      ${state.lightbox ? `<div class="lightbox" id="image-lightbox" role="dialog" aria-label="Image preview"><img src="${esc(imgUrl(state.lightbox))}" alt="Full size image" /></div>` : ''}
       ${!state.cookieConsent ? renderCookieBanner() : ''}
     `;
 
@@ -1692,7 +1820,7 @@ h1, h2, h3 { line-height: 1.15; letter-spacing: -0.02em; }
           ? `${m.username} started a voice call`
           : isMissed
             ? `Missed voice call from ${m.username}`
-            : `Voice call ended · ${m.content.slice(13, -2)}`;
+            : `Voice call ended (${m.content.slice(13, -2)})`;
         const col = isStart ? 'var(--accent)' : isMissed ? 'var(--danger)' : 'var(--text-secondary)';
         return `${sep}<div class="call-event-card ${isMissed ? 'missed' : ''}"><div class="call-event-left"><span style="color:${col};display:inline-flex">${isMissed ? SVG.phoneOff : SVG.phone}</span><span>${esc(label)}</span></div><span class="call-event-ts">${fmtTime(m.created_at)}</span></div>`;
       }
@@ -1726,6 +1854,7 @@ h1, h2, h3 { line-height: 1.15; letter-spacing: -0.02em; }
               <button id="save-edit" class="opt-btn active" style="padding:6px 12px">Save</button>
               <button id="cancel-edit" class="opt-btn" style="padding:6px 12px">Cancel</button>
             </div>` : `<div class="msg-body">${renderMd(m.content)}${m.edited_at ? '<span class="msg-edited">(edited)</span>' : ''}</div>`}
+          ${imgUrl(m.image_url) ? `<img class="msg-image" src="${esc(imgUrl(m.image_thumb_url) || imgUrl(m.image_url))}" data-full="${esc(imgUrl(m.image_url))}" alt="Image shared by ${esc(m.username)}" loading="lazy" tabindex="0" />` : ''}
           ${reacts}
         </div>
       </div>`;
@@ -1744,13 +1873,13 @@ h1, h2, h3 { line-height: 1.15; letter-spacing: -0.02em; }
     const otherStreams = Object.entries(state.streams).map(([k, v]) => [Number(k), v]).filter(([k]) => k !== fid);
     const totalStreams = (focused ? 1 : 0) + otherStreams.length;
     const streamLabel = focused
-      ? (fid === me.user_id ? `Your screen · ${focused.w}x${focused.h} · ${state.prefs.screenFps} FPS` : `${focused.name}'s screen · ${focused.w}x${focused.h}`)
+      ? (fid === me.user_id ? `Your screen (${focused.w}x${focused.h}, ${state.prefs.screenFps} FPS)` : `${focused.name}'s screen (${focused.w}x${focused.h})`)
       : '';
 
     return `
       <header class="topbar" style="padding:0 24px">
         <div class="topbar-left">
-          <button class="icon-btn mobile-menu-btn" id="btn-mobile-menu" title="Conversations">${SVG.menu}</button>
+          <button class="icon-btn mobile-menu-btn" id="btn-mobile-menu" title="Conversations" aria-label="Open conversations">${SVG.menu}</button>
           ${isGroup ? groupAvatarHtml(ch.name, 38) : `<span class="profile-trigger" data-view-profile="${ch.peer_user_id}" data-view-name="${esc(ch.name)}">${avatarHtml(ch.peer_user_id, ch.name, 38, false, `<span class="status-dot dot-${peerSt}" style="border-color:var(--canvas)"></span>`)}</span>`}
           <div style="min-width:0">
             <div class="${isGroup ? '' : 'profile-trigger'}" ${isGroup ? '' : `data-view-profile="${ch.peer_user_id}" data-view-name="${esc(ch.name)}"`} style="font-weight:600;font-size:16px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${esc(ch.name)}</div>
@@ -1759,7 +1888,7 @@ h1, h2, h3 { line-height: 1.15; letter-spacing: -0.02em; }
         </div>
         <div class="topbar-right">
           ${state.msgSearchOpen ? `
-            <div class="search-pill" style="width:220px"><input id="msg-search-input" placeholder="Search messages..." value="${esc(state.msgSearch)}" /><button id="close-msg-search">${SVG.x}</button></div>
+            <div class="search-pill" style="width:220px"><input id="msg-search-input" aria-label="Search messages" placeholder="Search messages..." value="${esc(state.msgSearch)}" /><button id="close-msg-search" aria-label="Close search">${SVG.x}</button></div>
           ` : `
             ${isGroup ? `<button class="icon-btn" id="btn-add-member" title="Add Member" aria-label="Add member">${SVG.userPlus}</button>` : ''}
             <button class="call-pill-btn ${inThisCall || peerWaiting ? 'in-call' : ''}" id="btn-call">${SVG.phone} ${inThisCall ? 'In Call' : (peerWaiting ? 'Join Call' : 'Call')}</button>
@@ -1783,7 +1912,7 @@ h1, h2, h3 { line-height: 1.15; letter-spacing: -0.02em; }
             <div class="call-stage-hdr">
               <div style="display:flex;align-items:center;gap:8px;min-width:0">
                 <strong style="font-size:13.5px">${esc(ch.name)}</strong>
-                ${focused ? `<span class="live-pill">LIVE</span><span style="font-size:11.5px;color:#a6b0c6;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${esc(streamLabel)}${totalStreams > 1 ? ` · ${totalStreams} streams` : ''}</span>` : ''}
+                ${focused ? `<span class="live-pill">LIVE</span><span style="font-size:11.5px;color:#c3bcae;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${esc(streamLabel)}${totalStreams > 1 ? ` (${totalStreams} streams)` : ''}</span>` : ''}
               </div>
               <div style="display:flex;align-items:center;gap:4px;flex-wrap:wrap">
                 <button class="mini-pill ${state.prefs.screenRes===480?'active':''}" data-res="480">480p</button>
@@ -1826,10 +1955,10 @@ h1, h2, h3 { line-height: 1.15; letter-spacing: -0.02em; }
               `}
             </div>
             <div class="call-stage-dock">
-              <button class="call-circle ${state.sharing ? 'on-green' : ''}" id="stage-share" title="Share Screen">${SVG.screen}</button>
-              <button class="call-circle ${state.muted ? 'on-white' : ''}" id="stage-mute" title="Mute">${state.muted ? SVG.micOff : SVG.mic}</button>
-              <button class="call-circle ${state.deafened ? 'on-white' : ''}" id="stage-deaf" title="Deafen">${SVG.headphones}</button>
-              <button class="call-circle on-red" id="stage-hangup" title="End Call">${SVG.phoneOff}</button>
+              <button class="call-circle ${state.sharing ? 'on-green' : ''}" id="stage-share" title="Share Screen" aria-label="${state.sharing ? 'Stop sharing screen' : 'Share screen'}" aria-pressed="${state.sharing}">${SVG.screen}</button>
+              <button class="call-circle ${state.muted ? 'on-white' : ''}" id="stage-mute" title="Mute" aria-label="${state.muted ? 'Unmute microphone' : 'Mute microphone'}" aria-pressed="${state.muted}">${state.muted ? SVG.micOff : SVG.mic}</button>
+              <button class="call-circle ${state.deafened ? 'on-white' : ''}" id="stage-deaf" title="Deafen" aria-label="${state.deafened ? 'Undeafen audio' : 'Deafen audio'}" aria-pressed="${state.deafened}">${SVG.headphones}</button>
+              <button class="call-circle on-red" id="stage-hangup" title="End Call" aria-label="End call">${SVG.phoneOff}</button>
             </div>
           </div>
           <div class="resize-grip" id="call-resize-grip" title="Drag to resize voice call"><span></span></div>
@@ -1841,7 +1970,7 @@ h1, h2, h3 { line-height: 1.15; letter-spacing: -0.02em; }
             ${isGroup ? groupAvatarHtml(ch.name, 52) : `<span class="profile-trigger" data-view-profile="${ch.peer_user_id}" data-view-name="${esc(ch.name)}">${avatarHtml(ch.peer_user_id, ch.name, 52, false)}</span>`}
             <div style="min-width:0">
               <div style="font-size:18px;font-weight:600;letter-spacing:-0.01em">${esc(ch.name)}</div>
-              <div style="font-size:13px;color:var(--text-muted);margin-top:2px">${isGroup ? `Group chat · ${members.length || 1} member${members.length === 1 ? '' : 's'} · Wireline` : `Direct conversation with ${esc(ch.name)} · Wireline`}</div>
+              <div style="font-size:13px;color:var(--text-muted);margin-top:2px">${isGroup ? `Group chat, ${members.length || 1} member${members.length === 1 ? '' : 's'}` : `Direct conversation with ${esc(ch.name)}`}</div>
               ${isGroup && members.length ? `
                 <div class="member-stack">
                   ${members.slice(0, 8).map(mb => `<span class="profile-trigger" data-view-profile="${mb.user_id}" data-view-name="${esc(mb.username)}" title="${esc(mb.username)}">${avatarHtml(mb.user_id, mb.username, 24, mb.user_id === me.user_id)}</span>`).join('')}
@@ -1856,17 +1985,30 @@ h1, h2, h3 { line-height: 1.15; letter-spacing: -0.02em; }
         <div class="composer-inner">
           <div class="typing-row" id="typing-row"></div>
           ${state.replyTo ? `<div class="reply-banner"><span>Replying to <b>${esc(state.replyTo.user)}</b>: ${esc(state.replyTo.text.slice(0,50))}</span><button id="cancel-reply">${SVG.x}</button></div>` : ''}
+          ${state.pendingImage ? `
+            <div class="composer-preview">
+              <img src="${esc(state.pendingImage.thumb_url || state.pendingImage.preview)}" alt="Selected image preview" />
+              <div class="preview-meta">
+                <b>${state.pendingImage.id ? 'Ready to send' : 'Uploading…'}</b>
+                <span>${state.pendingImage.width && state.pendingImage.height ? `${state.pendingImage.width} × ${state.pendingImage.height}` : 'Preparing image'}</span>
+                <div class="preview-bar"><span style="width:${state.pendingImage.id ? 100 : 55}%"></span></div>
+              </div>
+              <button class="icon-btn" id="btn-cancel-image" title="Remove image" aria-label="Remove attached image">${SVG.x}</button>
+            </div>` : ''}
           <div class="composer-box ${state.replyTo ? 'has-reply' : ''}" style="position:relative">
+            <input type="file" id="image-input" accept="image/jpeg,image/png,image/webp" style="display:none" />
             <button class="icon-btn" id="btn-composer-plus" title="Insert formatting / code block" aria-label="Insert formatting or code block">${SVG.plus}</button>
+            <button class="icon-btn" id="btn-composer-photo" title="Attach photo" aria-label="Attach a photo">${SVG.photo}</button>
             ${state.showAttachMenu ? `
               <div class="popover ${animAttach ? 'modal-enter' : ''}" style="position:absolute;left:0;bottom:48px;width:196px;padding:6px" onclick="event.stopPropagation()">
+                <button class="opt-btn" id="menu-attach-photo" style="width:100%;text-align:left;border:none;background:transparent">Attach Photo</button>
                 <button class="opt-btn" data-insert-fmt="code" style="width:100%;text-align:left;border:none;background:transparent">Insert Code Block</button>
                 <button class="opt-btn" data-insert-fmt="spoiler" style="width:100%;text-align:left;border:none;background:transparent">Insert Spoiler ||...||</button>
                 <button class="opt-btn" data-insert-fmt="bold" style="width:100%;text-align:left;border:none;background:transparent">Insert Bold **...**</button>
               </div>` : ''}
             <input id="draft-input" value="${esc(state.draft)}" placeholder="Message ${esc(ch.name)}..." autocomplete="off" />
             <button class="icon-btn" id="btn-composer-emoji" title="Emoji" aria-label="Insert emoji">${SVG.smile}</button>
-            <button class="send-btn" id="btn-send" ${state.draft.trim() ? '' : 'disabled'} title="Send">${SVG.send}<span class="send-lbl">Send</span></button>
+            <button class="send-btn" id="btn-send" ${(state.draft.trim() || state.pendingImage?.id) && !state.pendingImage?.uploading ? '' : 'disabled'} title="Send">${SVG.send}<span class="send-lbl">Send</span></button>
           </div>
         </div>
       </div>`;
@@ -1948,8 +2090,8 @@ h1, h2, h3 { line-height: 1.15; letter-spacing: -0.02em; }
   }
 
   function renderEmojiPicker(animate = false) {
-    return `<div class="popover ${animate ? 'modal-enter' : ''}" style="bottom:74px;right:20px;width:320px">
-      <div class="sec-label">PICK EMOJI</div>
+    return `<div class="popover ${animate ? 'modal-enter' : ''}" style="bottom:74px;right:20px;width:320px" role="dialog" aria-label="Pick an emoji">
+      <div class="sec-label">Pick an emoji</div>
       <div class="emoji-grid">${EMOJIS.map(e => `<button data-pick-em="${e}">${e}</button>`).join('')}</div>
     </div>`;
   }
@@ -1979,7 +2121,7 @@ h1, h2, h3 { line-height: 1.15; letter-spacing: -0.02em; }
                   Upload profile picture
                   <input type="file" id="set-avatar-file" accept="image/png,image/jpeg,image/webp" style="display:none" />
                 </label>
-                <div style="font-size:12px;color:var(--text-muted);margin-top:6px">Circular crop · PNG transparency supported</div>
+                <div style="font-size:12px;color:var(--text-muted);margin-top:6px">Circular crop with PNG transparency support</div>
               </div>
             </div>
             <div class="danger-zone">
@@ -2107,18 +2249,18 @@ h1, h2, h3 { line-height: 1.15; letter-spacing: -0.02em; }
   function renderCreateGroupModal(animate = false) {
     const accepted = state.friends.filter(f => f.status === 'accepted' || f.direction === 'mutual');
     const canCreate = !state.groupBusy && state.groupName.trim().length >= 2 && state.groupSel.length >= 1;
-    return `<div class="backdrop" id="group-backdrop">
+    return `<div class="backdrop" id="group-backdrop" role="dialog" aria-modal="true" aria-label="Create group chat">
       <div class="group-modal ${animate ? 'modal-enter' : ''}" onclick="event.stopPropagation()">
         <div class="gm-hdr">
           <div>
             <div class="gm-title">Create Group Chat</div>
-            <div class="gm-sub">Pick friends to add — supports text, voice & multi-stream calls.</div>
+            <div class="gm-sub">Pick friends to add for messaging, voice, and multi-stream screen sharing.</div>
           </div>
           <button class="icon-btn" id="close-create-group" aria-label="Close dialog">${SVG.x}</button>
         </div>
-        <label class="field-label">GROUP NAME</label>
+        <label class="field-label" for="group-name-input">Group name</label>
         <input class="text-input" id="group-name-input" placeholder="e.g. Squad, Late Night VC..." value="${esc(state.groupName)}" maxlength="64" />
-        <label class="field-label">ADD FRIENDS (${state.groupSel.length} SELECTED)</label>
+        <label class="field-label">Add friends (${state.groupSel.length} selected)</label>
         <div class="gm-list">
           ${accepted.length ? accepted.map(f => {
             const on = state.groupSel.includes(f.user_id);
@@ -2141,7 +2283,7 @@ h1, h2, h3 { line-height: 1.15; letter-spacing: -0.02em; }
   function renderAddMemberModal(ch, animate = false) {
     const existing = new Set((ch.members || []).map(m => m.user_id));
     const candidates = state.friends.filter(f => (f.status === 'accepted' || f.direction === 'mutual') && !existing.has(f.user_id));
-    return `<div class="backdrop" id="add-member-backdrop">
+    return `<div class="backdrop" id="add-member-backdrop" role="dialog" aria-modal="true" aria-label="Add friend to group">
       <div class="group-modal ${animate ? 'modal-enter' : ''}" onclick="event.stopPropagation()">
         <div class="gm-hdr">
           <div>
@@ -2264,6 +2406,29 @@ h1, h2, h3 { line-height: 1.15; letter-spacing: -0.02em; }
 
       if (q('btn-send')) q('btn-send').onclick = sendDraft;
       if (q('btn-composer-plus')) q('btn-composer-plus').onclick = (e) => { e.stopPropagation(); state.showAttachMenu = !state.showAttachMenu; state.emojiTarget = undefined; SFX.click(); render(); };
+      const openImagePicker = (e) => {
+        if (e) e.stopPropagation();
+        state.showAttachMenu = false;
+        const input = q('image-input');
+        if (input) input.click();
+      };
+      if (q('btn-composer-photo')) q('btn-composer-photo').onclick = openImagePicker;
+      if (q('menu-attach-photo')) q('menu-attach-photo').onclick = (e) => { e.stopPropagation(); openImagePicker(); };
+      if (q('image-input')) {
+        const input = q('image-input');
+        input.onchange = () => {
+          const file = input.files && input.files[0];
+          input.value = '';
+          if (file) attachImage(file);
+        };
+      }
+      if (q('btn-cancel-image')) q('btn-cancel-image').onclick = () => { state.pendingImage = null; render(); };
+      document.querySelectorAll('.msg-image').forEach(img => {
+        const open = () => { const full = img.dataset.full || img.src; if (full) { state.lightbox = full; render(); } };
+        img.onclick = open;
+        img.onkeydown = (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); open(); } };
+      });
+      if (q('image-lightbox')) q('image-lightbox').onclick = () => { state.lightbox = null; render(); };
       document.querySelectorAll('[data-insert-fmt]').forEach(b => b.onclick = (e) => {
         e.stopPropagation();
         const kind = b.dataset.insertFmt;
@@ -2288,7 +2453,7 @@ h1, h2, h3 { line-height: 1.15; letter-spacing: -0.02em; }
         draft.oninput = () => {
           state.draft = draft.value;
           const sendBtn = q('btn-send');
-          if (sendBtn) sendBtn.disabled = !draft.value.trim();
+          if (sendBtn) sendBtn.disabled = !(draft.value.trim() || (state.pendingImage && state.pendingImage.id));
           if (Date.now() - lastTypingSent > 2500) { lastTypingSent = Date.now(); wsSend({ type: 'typing', channel_id: activeCh.id }); }
         };
       }
@@ -2425,7 +2590,7 @@ h1, h2, h3 { line-height: 1.15; letter-spacing: -0.02em; }
       state.prefs.fontSize = Number(e.target.value);
       savePrefs();
       const lbl = q('font-size-label');
-      if (lbl) lbl.textContent = `FONT SIZE (${state.prefs.fontSize}px)`;
+      if (lbl) lbl.textContent = `Font size (${state.prefs.fontSize}px)`;
     };
     if (q('sel-mic')) q('sel-mic').onchange = e => { state.prefs.micId = e.target.value; savePrefs(); SFX.click(); };
     if (q('sel-spk')) q('sel-spk').onchange = e => { state.prefs.spkId = e.target.value; savePrefs(); SFX.click(); };
@@ -2453,7 +2618,9 @@ h1, h2, h3 { line-height: 1.15; letter-spacing: -0.02em; }
     bindLegalAndCookieEvents();
   }
 
-  document.addEventListener('click', () => {
+  document.addEventListener('click', (e) => {
+    const spoiler = e.target?.closest?.('.spoiler');
+    if (spoiler) { spoiler.classList.toggle('open'); return; }
     let changed = false;
     if (state.showProfilePop) { state.showProfilePop = false; changed = true; }
     if (state.showAttachMenu) { state.showAttachMenu = false; changed = true; }
@@ -2463,8 +2630,12 @@ h1, h2, h3 { line-height: 1.15; letter-spacing: -0.02em; }
     if (changed) render();
   });
   document.addEventListener('keydown', (e) => {
+    if ((e.key === 'Enter' || e.key === ' ') && e.target?.classList?.contains('spoiler')) {
+      e.preventDefault(); e.target.classList.toggle('open'); return;
+    }
     if (e.key === 'Escape') {
-      if (state.showCreateGroup) { state.showCreateGroup = false; render(); }
+      if (state.lightbox) { state.lightbox = null; render(); }
+      else if (state.showCreateGroup) { state.showCreateGroup = false; render(); }
       else if (state.showAddMember) { state.showAddMember = false; render(); }
       else if (state.profileView) { state.profileView = null; render(); }
       else if (state.showNewMenu) { state.showNewMenu = false; render(); }

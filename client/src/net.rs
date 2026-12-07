@@ -108,25 +108,62 @@ const MAX_SCREEN_B64_LEN: usize = (MAX_SCREEN_BYTES / 3 + 1) * 4 + 8;
 const MAX_SCREEN_DIM: u32 = 8192;
 const MAX_SCREEN_PIXELS: u64 = 16_000_000;
 
-pub fn http_to_ws(base: &str, token: &str) -> String {
-    let base = base.trim().trim_end_matches('/');
-    let (scheme, rest) = if let Some(r) = base.strip_prefix("https://") {
-        ("wss", r)
-    } else if let Some(r) = base.strip_prefix("http://") {
-        ("ws", r)
-    } else {
-        ("wss", base)
-    };
-    let encoded = token
-        .bytes()
+fn percent_encode_param(raw: &str) -> String {
+    raw.bytes()
         .map(|b| match b {
             b'A'..=b'Z' | b'a'..=b'z' | b'0'..=b'9' | b'-' | b'_' | b'.' | b'~' => {
                 (b as char).to_string()
             }
             _ => format!("%{b:02X}"),
         })
-        .collect::<String>();
-    format!("{scheme}://{rest}/ws?token={encoded}")
+        .collect()
+}
+
+fn base_to_ws_origin(base: &str) -> (&'static str, &str) {
+    let base = base.trim().trim_end_matches('/');
+    if let Some(r) = base.strip_prefix("https://") {
+        ("wss", r)
+    } else if let Some(r) = base.strip_prefix("http://") {
+        ("ws", r)
+    } else {
+        ("wss", base)
+    }
+}
+
+pub fn http_to_ws(base: &str, token: &str) -> String {
+    let (scheme, rest) = base_to_ws_origin(base);
+    format!("{scheme}://{rest}/ws?token={}", percent_encode_param(token))
+}
+
+pub fn http_to_ws_ticket(base: &str, ticket: &str) -> String {
+    let (scheme, rest) = base_to_ws_origin(base);
+    format!(
+        "{scheme}://{rest}/ws?ticket={}",
+        percent_encode_param(ticket)
+    )
+}
+
+#[derive(serde::Deserialize)]
+struct WsTicketResp {
+    ticket: String,
+}
+
+async fn fetch_ws_ticket(base: &str, token: &str) -> Option<String> {
+    let url = format!("{}/api/ws-ticket", base.trim().trim_end_matches('/'));
+    let client = reqwest::Client::builder()
+        .timeout(Duration::from_secs(10))
+        .build()
+        .ok()?;
+    let resp = client
+        .post(url)
+        .bearer_auth(token)
+        .send()
+        .await
+        .ok()?;
+    if !resp.status().is_success() {
+        return None;
+    }
+    resp.json::<WsTicketResp>().await.ok().map(|r| r.ticket)
 }
 
 /// Runs until the UI drops `outgoing`. Drops and failed connects are retried
@@ -138,7 +175,6 @@ pub async fn run(
     mut outgoing: tmpsc::UnboundedReceiver<WsClientMsg>,
     mut screen_frames: tmpsc::Receiver<WsClientMsg>,
 ) {
-    let url = http_to_ws(&base, &token);
     let mut attempt: u32 = 0;
     let mut screen_open = true;
     let screen_decoder = ScreenDecoderWorker::start(events.clone());
@@ -150,6 +186,11 @@ pub async fn run(
             format!("Reconnecting to relay (attempt {})...", attempt + 1)
         };
         let _ = events.send(UiEvent::Status(status));
+
+        let url = match fetch_ws_ticket(&base, &token).await {
+            Some(ticket) => http_to_ws_ticket(&base, &ticket),
+            None => http_to_ws(&base, &token),
+        };
 
         match tokio_tungstenite::connect_async(&url).await {
             Ok((mut socket, _)) => {

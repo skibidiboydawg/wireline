@@ -1,12 +1,13 @@
 use crate::{auth, db, AppState};
 use axum::extract::ws::{Message, WebSocket, WebSocketUpgrade};
-use axum::extract::{Query, State};
+use axum::extract::{ConnectInfo, Query, State};
 use axum::http::{HeaderMap, StatusCode};
 use axum::response::IntoResponse;
 use dashmap::DashMap;
 use futures_util::{SinkExt, StreamExt};
 use serde::Deserialize;
 use skypeline_shared::{OnlineUser, PresenceStatus, VoiceParticipant, WsClientMsg, WsServerMsg};
+use std::net::SocketAddr;
 use std::sync::Arc;
 use tokio::sync::broadcast;
 use tokio::sync::broadcast::error::RecvError;
@@ -205,6 +206,7 @@ async fn post_call_ended_log(state: &AppState, meta: CallMeta) {
         &meta.starter_username,
         &content,
         None,
+        None,
     )
     .await
     {
@@ -216,18 +218,53 @@ async fn post_call_ended_log(state: &AppState, meta: CallMeta) {
 
 #[derive(Deserialize)]
 pub struct WsQuery {
-    pub token: String,
+    #[serde(default)]
+    pub ticket: Option<String>,
+    #[serde(default)]
+    pub token: Option<String>,
 }
 
 pub async fn ws_handler(
     ws: WebSocketUpgrade,
+    ConnectInfo(peer): ConnectInfo<SocketAddr>,
     headers: HeaderMap,
     Query(query): Query<WsQuery>,
     State(state): State<Arc<AppState>>,
 ) -> Result<impl IntoResponse, (StatusCode, String)> {
-    let claims = auth::verify_jwt(&state.jwt_secret, &query.token)
-        .map_err(|_| (StatusCode::UNAUTHORIZED, "invalid ws token".to_string()))?;
-    auth::verify_ip_binding(&claims, &headers, &state.jwt_secret)?;
+    let claims = if let Some(ticket_id) = query.ticket.as_deref().filter(|s| !s.is_empty()) {
+        let Some((_, entry)) = state.ws_tickets.remove(ticket_id) else {
+            return Err((StatusCode::UNAUTHORIZED, "invalid or expired ws ticket".to_string()));
+        };
+        if entry.expires_at < auth::unix_now() {
+            return Err((StatusCode::UNAUTHORIZED, "expired ws ticket".to_string()));
+        }
+        entry.claims
+    } else if let Some(token) = query.token.as_deref().filter(|s| !s.is_empty()) {
+        auth::verify_jwt(&state.jwt_secret, token)
+            .map_err(|_| (StatusCode::UNAUTHORIZED, "invalid ws token".to_string()))?
+    } else {
+        return Err((StatusCode::UNAUTHORIZED, "missing ws ticket".to_string()));
+    };
+
+    auth::verify_ip_binding(&claims, &headers, Some(peer), &state.jwt_secret)?;
+    if state.revoked_users.contains_key(&claims.sub) {
+        return Err((StatusCode::UNAUTHORIZED, "account no longer exists".to_string()));
+    }
+    match db::user_exists(&state.db, claims.sub).await {
+        Ok(true) => {}
+        Ok(false) => {
+            state.revoked_users.insert(claims.sub, auth::unix_now());
+            return Err((StatusCode::UNAUTHORIZED, "account no longer exists".to_string()));
+        }
+        Err(e) => {
+            tracing::warn!("ws user check failed: {e}");
+            return Err((
+                StatusCode::INTERNAL_SERVER_ERROR,
+                "internal server error".to_string(),
+            ));
+        }
+    }
+
     Ok(ws
         .max_message_size(4 * 1024 * 1024)
         .on_upgrade(move |socket| handle_socket(socket, state, claims)))
@@ -295,6 +332,9 @@ async fn handle_socket(socket: WebSocket, state: Arc<AppState>, claims: auth::Cl
         loop {
             match rx.recv().await {
                 Ok(relay) => {
+                    if state_for_send.revoked_users.contains_key(&user_id) {
+                        break;
+                    }
                     if !state_for_send.hub.should_deliver(&relay, user_id) {
                         continue;
                     }
@@ -314,6 +354,9 @@ async fn handle_socket(socket: WebSocket, state: Arc<AppState>, claims: auth::Cl
     });
 
     while let Some(Ok(msg)) = receiver.next().await {
+        if state.revoked_users.contains_key(&user_id) {
+            break;
+        }
         let text = match msg {
             Message::Text(t) => t,
             Message::Close(_) => break,
@@ -366,18 +409,53 @@ async fn handle_client_msg(state: &Arc<AppState>, user_id: i64, username: &str, 
             channel_id,
             content,
             reply_to_id,
+            image_id,
         } => {
             let trimmed = content.trim();
-            if trimmed.is_empty() || trimmed.len() > 4000 {
-                return;
-            }
             let Some(scope) = channel_scope(state, user_id, channel_id).await else {
                 return;
             };
-            match db::insert_message(&state.db, channel_id, user_id, username, trimmed, reply_to_id)
-                .await
+
+            // Images are referenced by an opaque id issued by `/api/images`, so
+            // clients can never inject arbitrary URLs (tracking pixels/phishing).
+            let image = match image_id.as_deref() {
+                Some(id) => match db::take_image_upload(&state.db, user_id, id).await {
+                    Ok(Some(image)) => Some(image),
+                    Ok(None) => {
+                        tracing::warn!("rejected message with unknown/used image id {id}");
+                        return;
+                    }
+                    Err(e) => {
+                        tracing::warn!("image upload lookup failed: {e}");
+                        return;
+                    }
+                },
+                None => None,
+            };
+
+            if (trimmed.is_empty() && image.is_none()) || trimmed.len() > 4000 {
+                return;
+            }
+
+            match db::insert_message(
+                &state.db,
+                channel_id,
+                user_id,
+                username,
+                trimmed,
+                reply_to_id,
+                image.as_ref(),
+            )
+            .await
             {
-                Ok(saved) => hub.send(scope, None, &WsServerMsg::NewMessage { message: saved }),
+                Ok(saved) => {
+                    if let Some(id) = image_id.as_deref() {
+                        if let Err(e) = db::mark_image_upload_used(&state.db, id, saved.id).await {
+                            tracing::warn!("could not mark image upload used: {e}");
+                        }
+                    }
+                    hub.send(scope, None, &WsServerMsg::NewMessage { message: saved })
+                }
                 Err(e) => tracing::warn!("message insert failed: {e}"),
             }
         }
@@ -523,6 +601,7 @@ async fn handle_client_msg(state: &Arc<AppState>, user_id: i64, username: &str, 
                             user_id,
                             username,
                             "[[call:started]]",
+                            None,
                             None,
                         )
                         .await

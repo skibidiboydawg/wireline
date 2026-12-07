@@ -95,9 +95,44 @@ async fn run_migrations(pool: &PgPool) -> Result<(), sqlx::Error> {
         "ALTER TABLE users ADD COLUMN IF NOT EXISTS avatar_data BYTEA",
         "ALTER TABLE users ADD COLUMN IF NOT EXISTS avatar_mime TEXT",
         "ALTER TABLE users ADD COLUMN IF NOT EXISTS avatar_hash TEXT",
+        // When set, the avatar lives on the external image host and only the URL
+        // stays in Postgres.
+        "ALTER TABLE users ADD COLUMN IF NOT EXISTS avatar_url TEXT",
     ] {
         sqlx::query(column).execute(pool).await?;
     }
+
+    // Chat images are hosted externally; the database stores only the returned
+    // URLs plus dimensions so the 8 GB Postgres allowance is not consumed by
+    // binary image data.
+    for column in [
+        "ALTER TABLE messages ADD COLUMN IF NOT EXISTS image_url TEXT",
+        "ALTER TABLE messages ADD COLUMN IF NOT EXISTS image_thumb_url TEXT",
+        "ALTER TABLE messages ADD COLUMN IF NOT EXISTS image_w INTEGER",
+        "ALTER TABLE messages ADD COLUMN IF NOT EXISTS image_h INTEGER",
+    ] {
+        sqlx::query(column).execute(pool).await?;
+    }
+
+    // A row is created by `POST /api/images` and claimed exactly once when the
+    // author sends the message that references it.
+    sqlx::query(
+        r#"
+        CREATE TABLE IF NOT EXISTS image_uploads (
+            id          TEXT PRIMARY KEY,
+            user_id     BIGINT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+            url         TEXT NOT NULL,
+            thumb_url   TEXT NOT NULL,
+            width       INTEGER NOT NULL,
+            height      INTEGER NOT NULL,
+            claimed_at  TIMESTAMPTZ,
+            message_id  BIGINT REFERENCES messages(id) ON DELETE SET NULL,
+            created_at  TIMESTAMPTZ NOT NULL DEFAULT NOW()
+        )
+        "#,
+    )
+    .execute(pool)
+    .await?;
 
     // Friendships are directional rows; accepting inserts the reciprocal row so
     // "accepted" is always symmetric and cheap to look up.
@@ -662,6 +697,15 @@ pub async fn list_channels_for_user(
     Ok(out)
 }
 
+/// Image metadata attached to a message. Only URLs and dimensions are persisted.
+#[derive(Clone, Debug)]
+pub struct ImageRef {
+    pub url: String,
+    pub thumb_url: String,
+    pub width: i32,
+    pub height: i32,
+}
+
 pub async fn insert_message(
     pool: &PgPool,
     channel_id: i64,
@@ -669,17 +713,43 @@ pub async fn insert_message(
     username: &str,
     content: &str,
     reply_to_id: Option<i64>,
+    image: Option<&ImageRef>,
 ) -> Result<MessageDto, sqlx::Error> {
+    // Only allow reply_to_id when the target message belongs to the same channel,
+    // preventing cross-channel message existence probing/references.
+    let validated_reply_to_id = if let Some(rid) = reply_to_id {
+        let same_channel: bool = sqlx::query_scalar(
+            "SELECT EXISTS(SELECT 1 FROM messages WHERE id = $1 AND channel_id = $2)",
+        )
+        .bind(rid)
+        .bind(channel_id)
+        .fetch_one(pool)
+        .await?;
+        if same_channel {
+            Some(rid)
+        } else {
+            None
+        }
+    } else {
+        None
+    };
+
     let row = sqlx::query(
-        "INSERT INTO messages (channel_id, user_id, username, content, reply_to_id)
-         VALUES ($1, $2, $3, $4, $5)
+        "INSERT INTO messages
+            (channel_id, user_id, username, content, reply_to_id,
+             image_url, image_thumb_url, image_w, image_h)
+         VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9)
          RETURNING id, EXTRACT(EPOCH FROM created_at)::BIGINT AS created_at",
     )
     .bind(channel_id)
     .bind(user_id)
     .bind(username)
     .bind(content)
-    .bind(reply_to_id)
+    .bind(validated_reply_to_id)
+    .bind(image.map(|i| i.url.as_str()))
+    .bind(image.map(|i| i.thumb_url.as_str()))
+    .bind(image.map(|i| i.width))
+    .bind(image.map(|i| i.height))
     .fetch_one(pool)
     .await?;
 
@@ -691,8 +761,12 @@ pub async fn insert_message(
         content: content.to_string(),
         created_at: row.get("created_at"),
         edited_at: None,
-        reply_to_id,
+        reply_to_id: validated_reply_to_id,
         reactions: Vec::new(),
+        image_url: image.map(|i| i.url.clone()),
+        image_thumb_url: image.map(|i| i.thumb_url.clone()),
+        image_w: image.map(|i| i.width),
+        image_h: image.map(|i| i.height),
     })
 }
 
@@ -706,7 +780,7 @@ pub async fn list_messages(
         "SELECT id, channel_id, user_id, username, content,
                 EXTRACT(EPOCH FROM created_at)::BIGINT AS created_at,
                 EXTRACT(EPOCH FROM edited_at)::BIGINT AS edited_at,
-                reply_to_id
+                reply_to_id, image_url, image_thumb_url, image_w, image_h
          FROM messages
          WHERE channel_id = $1
            AND ($2::BIGINT IS NULL OR id < $2)
@@ -731,6 +805,10 @@ pub async fn list_messages(
             edited_at: r.get("edited_at"),
             reply_to_id: r.get("reply_to_id"),
             reactions: Vec::new(),
+            image_url: r.get("image_url"),
+            image_thumb_url: r.get("image_thumb_url"),
+            image_w: r.get("image_w"),
+            image_h: r.get("image_h"),
         })
         .collect();
     msgs.reverse();
@@ -821,9 +899,71 @@ pub async fn toggle_reaction(
     Ok(Some(true))
 }
 
-/// True when both users belong to at least one common channel (DM or group).
-pub async fn share_channel(pool: &PgPool, a: i64, b: i64) -> Result<bool, sqlx::Error> {
+/// Records an image that was accepted by the external host so the author can
+/// reference it when sending a message. Only URLs/dimensions are stored.
+pub async fn insert_image_upload(
+    pool: &PgPool,
+    id: &str,
+    user_id: i64,
+    image: &ImageRef,
+) -> Result<(), sqlx::Error> {
+    sqlx::query(
+        "INSERT INTO image_uploads (id, user_id, url, thumb_url, width, height)
+         VALUES ($1, $2, $3, $4, $5, $6)",
+    )
+    .bind(id)
+    .bind(user_id)
+    .bind(&image.url)
+    .bind(&image.thumb_url)
+    .bind(image.width)
+    .bind(image.height)
+    .execute(pool)
+    .await?;
+    Ok(())
+}
+
+/// Returns an unclaimed upload owned by `user_id`, if it is still usable.
+pub async fn take_image_upload(
+    pool: &PgPool,
+    user_id: i64,
+    id: &str,
+) -> Result<Option<ImageRef>, sqlx::Error> {
     let row = sqlx::query(
+        "SELECT url, thumb_url, width, height
+         FROM image_uploads
+         WHERE id = $1 AND user_id = $2 AND claimed_at IS NULL",
+    )
+    .bind(id)
+    .bind(user_id)
+    .fetch_optional(pool)
+    .await?;
+    Ok(row.map(|r| ImageRef {
+        url: r.get("url"),
+        thumb_url: r.get("thumb_url"),
+        width: r.get("width"),
+        height: r.get("height"),
+    }))
+}
+
+pub async fn mark_image_upload_used(
+    pool: &PgPool,
+    id: &str,
+    message_id: i64,
+) -> Result<(), sqlx::Error> {
+    sqlx::query(
+        "UPDATE image_uploads
+         SET claimed_at = NOW(), message_id = $2
+         WHERE id = $1 AND claimed_at IS NULL",
+    )
+    .bind(id)
+    .bind(message_id)
+    .execute(pool)
+    .await?;
+    Ok(())
+}
+
+/// True when both users belong to at least one common channel (DM or group).
+pub async fn share_channel(pool: &PgPool, a: i64, b: i64) -> Result<bool, sqlx::Error> {    let row = sqlx::query(
         "SELECT EXISTS(
             SELECT 1 FROM channel_members m1
             JOIN channel_members m2 ON m1.channel_id = m2.channel_id
@@ -982,4 +1122,18 @@ pub async fn delete_user_account(pool: &PgPool, user_id: i64) -> Result<Vec<i64>
     }
 
     Ok(friends)
+}
+
+pub async fn user_exists(pool: &PgPool, user_id: i64) -> Result<bool, sqlx::Error> {
+    sqlx::query_scalar("SELECT EXISTS(SELECT 1 FROM users WHERE id = $1)")
+        .bind(user_id)
+        .fetch_one(pool)
+        .await
+}
+
+pub async fn username_taken(pool: &PgPool, username: &str) -> Result<bool, sqlx::Error> {
+    sqlx::query_scalar("SELECT EXISTS(SELECT 1 FROM users WHERE lower(username) = lower($1))")
+        .bind(username)
+        .fetch_one(pool)
+        .await
 }

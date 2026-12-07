@@ -3,13 +3,15 @@ mod avatar;
 mod db;
 mod friends;
 mod hub;
+mod images;
 
-use axum::extract::Request;
+use axum::extract::{DefaultBodyLimit, Request};
 use axum::http::{HeaderName, HeaderValue};
 use axum::middleware::Next;
 use axum::response::{Html, Response};
 use axum::routing::{get, post};
 use axum::Router;
+use dashmap::DashMap;
 use sqlx::PgPool;
 use std::env;
 use std::net::SocketAddr;
@@ -36,7 +38,7 @@ async fn security_headers(req: Request, next: Next) -> Response {
         "default-src 'self'; \
          script-src 'self' 'unsafe-inline'; \
          style-src 'self' 'unsafe-inline'; \
-         img-src 'self' data: blob:; \
+         img-src 'self' data: blob: https://i.ibb.co; \
          media-src 'self' blob:; \
          connect-src 'self' ws: wss:; \
          font-src 'self' data:; \
@@ -56,9 +58,15 @@ pub struct AppState {
     pub jwt_secret: String,
     pub hub: hub::RelayHub,
     pub ip_guard: auth::IpGuard,
+    pub revoked_users: DashMap<i64, i64>,
+    pub ws_tickets: DashMap<String, auth::WsTicket>,
     pub auth_http: reqwest::Client,
+    pub http: reqwest::Client,
     pub neon_auth_base_url: String,
     pub neon_auth_origin: String,
+    /// ImgBB API key. When absent, images fall back to in-database avatars and
+    /// chat image uploads return 503.
+    pub imgbb_key: Option<String>,
 }
 
 const DEFAULT_NEON_AUTH_BASE_URL: &str =
@@ -95,6 +103,15 @@ async fn main() {
         env::var("NEON_AUTH_BASE_URL").unwrap_or_else(|_| DEFAULT_NEON_AUTH_BASE_URL.to_string());
     let neon_auth_origin =
         env::var("NEON_AUTH_ORIGIN").unwrap_or_else(|_| DEFAULT_NEON_AUTH_ORIGIN.to_string());
+    let imgbb_key = env::var("IMGBB_API_KEY")
+        .ok()
+        .map(|k| k.trim().to_string())
+        .filter(|k| !k.is_empty());
+    if imgbb_key.is_some() {
+        tracing::info!("external image hosting enabled (ImgBB)");
+    } else {
+        tracing::warn!("IMGBB_API_KEY is not set; chat images are disabled and avatars stay in Postgres");
+    }
 
     tracing::info!("connecting to PostgreSQL and running migrations...");
     let pool = db::connect_and_migrate(&database_url, migration_url.as_deref())
@@ -105,15 +122,20 @@ async fn main() {
         .use_rustls_tls()
         .build()
         .expect("failed to build auth HTTP client");
+    let http = auth_http.clone();
 
     let state = Arc::new(AppState {
         db: pool,
         jwt_secret,
         hub: hub::RelayHub::new(),
         ip_guard: auth::IpGuard::new(),
+        revoked_users: DashMap::new(),
+        ws_tickets: DashMap::new(),
         auth_http,
+        http,
         neon_auth_base_url,
         neon_auth_origin,
+        imgbb_key,
     });
 
     // Periodic Neon Postgres storage pruning so free-tier storage stays lean.
@@ -144,6 +166,13 @@ async fn main() {
         });
     }
 
+    // Upload endpoints need a 14 MB limit for base64 photos/avatars, while every
+    // other JSON endpoint stays capped at 2 MB to prevent memory exhaustion.
+    let upload_routes = Router::new()
+        .route("/api/avatar", post(avatar::upload))
+        .route("/api/images", post(images::upload))
+        .layer(DefaultBodyLimit::max(14 * 1024 * 1024));
+
     let app = Router::new()
         .route("/", get(|| async { Html(include_str!("../web/index.html")) }))
         .route("/health", get(|| async { "ok" }))
@@ -151,6 +180,7 @@ async fn main() {
         .route("/api/verify-code", post(auth::verify_code))
         .route("/api/resend-code", post(auth::resend_code))
         .route("/api/login", post(auth::login))
+        .route("/api/ws-ticket", post(auth::ws_ticket))
         .route("/api/channels", get(auth::list_channels))
         .route(
             "/api/messages/{id}",
@@ -167,10 +197,11 @@ async fn main() {
         .route("/api/friends/request", post(friends::request))
         .route("/api/friends/respond", post(friends::respond))
         .route("/api/friends", get(friends::list))
-        .route("/api/avatar", post(avatar::upload))
         .route("/api/avatar/{user_id}", get(avatar::get))
+        .merge(upload_routes)
         .route("/api/account", axum::routing::delete(auth::delete_account))
         .route("/ws", get(hub::ws_handler))
+        .layer(DefaultBodyLimit::max(2 * 1024 * 1024))
         // No CORS layer: the web client is same-origin and the desktop client
         // is not a browser, so cross-origin reads are never required.
         .layer(axum::middleware::from_fn(security_headers))

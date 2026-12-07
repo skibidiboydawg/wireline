@@ -169,6 +169,34 @@ pub struct MessageDto {
     pub reply_to_id: Option<i64>,
     #[serde(default)]
     pub reactions: Vec<ReactionDto>,
+    /// Full-size image attached to this message (hosted outside the database).
+    #[serde(default)]
+    pub image_url: Option<String>,
+    /// Smaller rendition used in the feed; falls back to `image_url`.
+    #[serde(default)]
+    pub image_thumb_url: Option<String>,
+    #[serde(default)]
+    pub image_w: Option<i32>,
+    #[serde(default)]
+    pub image_h: Option<i32>,
+}
+
+/// Upload body for a chat image or avatar. The server validates and re-encodes
+/// the bytes before sending them to the external image host.
+#[derive(Clone, Debug, Serialize, Deserialize)]
+pub struct ImageUpload {
+    pub mime: String,
+    pub data_base64: String,
+}
+
+#[derive(Clone, Debug, Serialize, Deserialize)]
+pub struct ImageUploadResponse {
+    /// Opaque server-side identifier, used when sending the message.
+    pub id: String,
+    pub url: String,
+    pub thumb_url: String,
+    pub width: i32,
+    pub height: i32,
 }
 
 #[derive(Clone, Debug, Serialize, Deserialize)]
@@ -202,6 +230,9 @@ pub enum WsClientMsg {
         content: String,
         #[serde(default)]
         reply_to_id: Option<i64>,
+        /// Upload id returned by `POST /api/images`; the server resolves the URL.
+        #[serde(default)]
+        image_id: Option<String>,
     },
     ToggleReaction {
         channel_id: i64,

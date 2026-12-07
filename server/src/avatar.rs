@@ -1,4 +1,4 @@
-use crate::auth::{bearer, internal, ApiError};
+use crate::auth::{bearer_active, internal, require_existing_user, ApiError};
 use crate::{db, hub, AppState};
 use axum::extract::{Path, State};
 use axum::http::{HeaderMap, StatusCode};
@@ -23,7 +23,7 @@ fn bad_request(message: &str) -> ApiError {
 
 /// Animated WebP files carry an `ANIM`/`ANMF` chunk (or the animation flag in
 /// `VP8X`); `image` would otherwise silently decode just the first frame.
-fn is_animated_webp(bytes: &[u8]) -> bool {
+pub(crate) fn is_animated_webp(bytes: &[u8]) -> bool {
     if bytes.len() < 12 || &bytes[..4] != b"RIFF" || &bytes[8..12] != b"WEBP" {
         return false;
     }
@@ -58,7 +58,10 @@ pub async fn upload(
     headers: HeaderMap,
     Json(req): Json<AvatarUpload>,
 ) -> Result<Json<AvatarInfo>, ApiError> {
-    let claims = bearer(&headers, &state.jwt_secret)?;
+    let claims = require_existing_user(&state, &headers, None).await?;
+    let rate_key = format!("avatar-up:{}", claims.sub);
+    state.ip_guard.check(&rate_key, 10, 300)?;
+    state.ip_guard.record(&rate_key, 300);
 
     let format = match req.mime.as_str() {
         "image/jpeg" => ImageFormat::Jpeg,
@@ -91,8 +94,15 @@ pub async fn upload(
         return Err(bad_request("animated images are not supported"));
     }
 
-    let image = image::load_from_memory_with_format(&bytes, format)
-        .map_err(|_| bad_request("invalid image data"))?;
+    let mut reader = image::ImageReader::with_format(std::io::Cursor::new(&bytes), format);
+    let mut limits = image::Limits::default();
+    limits.max_image_width = Some(8192);
+    limits.max_image_height = Some(8192);
+    limits.max_alloc = Some(128 * 1024 * 1024);
+    reader.limits(limits);
+    let image = reader
+        .decode()
+        .map_err(|_| bad_request("invalid or oversized image data"))?;
     // Center-crop to square so avatars never stretch or distort.
     let side = image.width().min(image.height()).max(1);
     let cropped = image.crop_imm((image.width() - side) / 2, (image.height() - side) / 2, side, side);
@@ -146,17 +156,51 @@ pub async fn upload(
         (out, "image/jpeg")
     };
 
-    sqlx::query(
-        "UPDATE users SET avatar_data = $1, avatar_mime = $2, avatar_hash = $3
-         WHERE id = $4",
-    )
-    .bind(&encoded)
-    .bind(out_mime)
-    .bind(&req.hash)
-    .bind(claims.sub)
-    .execute(&state.db)
-    .await
-    .map_err(internal)?;
+    // Prefer the external host so the bytes leave Postgres entirely; fall back
+    // to the in-row blob if hosting is unavailable.
+    let hosted_url = match state.imgbb_key.as_deref() {
+        Some(key) => {
+            let name = format!("avatar-{}", claims.sub);
+            match crate::images::upload_to_imgbb(&state.http, key, &encoded, out_mime, &name).await
+            {
+                Ok((url, _thumb)) => Some(url),
+                Err(err) => {
+                    tracing::warn!(
+                        "avatar host upload failed for {}: {err}; keeping the blob in Postgres",
+                        claims.sub
+                    );
+                    None
+                }
+            }
+        }
+        None => None,
+    };
+
+    if let Some(url) = hosted_url {
+        sqlx::query(
+            "UPDATE users SET avatar_url = $1, avatar_data = NULL, avatar_mime = $2, avatar_hash = $3
+             WHERE id = $4",
+        )
+        .bind(&url)
+        .bind(out_mime)
+        .bind(&req.hash)
+        .bind(claims.sub)
+        .execute(&state.db)
+        .await
+        .map_err(internal)?;
+    } else {
+        sqlx::query(
+            "UPDATE users SET avatar_url = NULL, avatar_data = $1, avatar_mime = $2, avatar_hash = $3
+             WHERE id = $4",
+        )
+        .bind(&encoded)
+        .bind(out_mime)
+        .bind(&req.hash)
+        .bind(claims.sub)
+        .execute(&state.db)
+        .await
+        .map_err(internal)?;
+    }
 
     // Notify friends so their cached avatar hash refreshes right away.
     if let Ok(friends) = db::accepted_friend_ids(&state.db, claims.sub).await {
@@ -183,7 +227,7 @@ pub async fn get(
     headers: HeaderMap,
     Path(user_id): Path<i64>,
 ) -> Result<Json<AvatarInfo>, ApiError> {
-    let claims = bearer(&headers, &state.jwt_secret)?;
+    let claims = bearer_active(&state, &headers)?;
     // Avatars are private to people you share a conversation with. This keeps
     // the endpoint from being a directory of every user's picture by id.
     if claims.sub != user_id {
@@ -197,23 +241,45 @@ pub async fn get(
             return Err((StatusCode::FORBIDDEN, "no access to this avatar".to_string()));
         }
     }
-    let row = sqlx::query("SELECT avatar_hash, avatar_mime, avatar_data FROM users WHERE id = $1")
-        .bind(user_id)
-        .fetch_optional(&state.db)
-        .await
-        .map_err(internal)?
-        .ok_or((StatusCode::NOT_FOUND, "user not found".to_string()))?;
+    let row = sqlx::query(
+        "SELECT avatar_hash, avatar_mime, avatar_data, avatar_url FROM users WHERE id = $1",
+    )
+    .bind(user_id)
+    .fetch_optional(&state.db)
+    .await
+    .map_err(internal)?
+    .ok_or((StatusCode::NOT_FOUND, "user not found".to_string()))?;
 
     let hash: Option<String> = row.get("avatar_hash");
     let mime: Option<String> = row.get("avatar_mime");
     let data: Option<Vec<u8>> = row.get("avatar_data");
-    match (hash, mime, data) {
-        (Some(hash), Some(mime), Some(data)) => Ok(Json(AvatarInfo {
+    let url: Option<String> = row.get("avatar_url");
+
+    let (Some(hash), Some(mime)) = (hash, mime) else {
+        return Err((StatusCode::NOT_FOUND, "avatar not found".to_string()));
+    };
+
+    // Hosted avatars are fetched from ImgBB and re-served as inline bytes so
+    // both clients keep their existing decoding/caching path. A stale URL
+    // gracefully falls back to any blob still stored from before the migration.
+    let bytes = match url {
+        Some(url) => match crate::images::fetch_bytes(&state.http, &url, 2 * 1024 * 1024).await {
+            Ok(bytes) => Some(bytes),
+            Err(err) => {
+                tracing::warn!("avatar fetch from host failed for {user_id}: {err}");
+                data
+            }
+        },
+        None => data,
+    };
+
+    match bytes {
+        Some(bytes) => Ok(Json(AvatarInfo {
             user_id,
             hash,
             mime,
-            data_base64: STANDARD.encode(&data),
+            data_base64: STANDARD.encode(&bytes),
         })),
-        _ => Err((StatusCode::NOT_FOUND, "avatar not found".to_string())),
+        None => Err((StatusCode::NOT_FOUND, "avatar not found".to_string())),
     }
 }

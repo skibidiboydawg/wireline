@@ -805,6 +805,7 @@ impl SkyApp {
                 channel_id,
                 content,
                 reply_to_id,
+                image_id: None,
             });
             self.draft.clear();
             self.refocus_draft = true;

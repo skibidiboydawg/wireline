@@ -3,6 +3,8 @@
 
 use crate::events::UiEvent;
 use serde::Deserialize;
+use sha2::{Digest, Sha256};
+use std::path::Path;
 use std::sync::mpsc;
 use std::time::{Duration, UNIX_EPOCH};
 
@@ -19,6 +21,29 @@ struct GithubAsset {
     name: String,
     updated_at: String,
     browser_download_url: String,
+    #[serde(default)]
+    digest: Option<String>,
+}
+
+fn is_allowed_release_download_url(url: &str) -> bool {
+    url.starts_with("https://github.com/skibidiboydawg/wireline/releases/download/")
+        || url.starts_with("https://objects.githubusercontent.com/")
+}
+
+fn verify_asset_digest(bytes: &[u8], digest: Option<&str>) -> bool {
+    let Some(expected) = digest else {
+        return true;
+    };
+    let Some(hex_expected) = expected.strip_prefix("sha256:") else {
+        return false;
+    };
+    let actual = Sha256::digest(bytes);
+    let mut hex_actual = String::with_capacity(64);
+    for b in actual {
+        use std::fmt::Write;
+        let _ = write!(&mut hex_actual, "{b:02x}");
+    }
+    hex_actual.eq_ignore_ascii_case(hex_expected.trim())
 }
 
 /// Parses an ISO-8601 UTC timestamp (`YYYY-MM-DDTHH:MM:SSZ`) into Unix seconds.
@@ -139,6 +164,9 @@ pub async fn check_for_update(
             ));
             return;
         }
+        if !is_allowed_release_download_url(&asset.browser_download_url) {
+            return;
+        }
         let _ = tx.send(UiEvent::Status("Downloading Wireline update...".into()));
         let dl_client = match reqwest::Client::builder()
             .timeout(Duration::from_secs(120))
@@ -161,8 +189,14 @@ pub async fn check_for_update(
             Err(_) => return,
         };
 
-        // Sanity-check PE executable header (`MZ`) and minimum size (> 100 KB)
+        // Sanity-check PE executable header (`MZ`), minimum size (> 100 KB), and SHA-256 digest when provided.
         if bytes.len() < 100_000 || &bytes[..2] != b"MZ" {
+            return;
+        }
+        if !verify_asset_digest(&bytes, asset.digest.as_deref()) {
+            let _ = tx.send(UiEvent::Status(
+                "Update checksum verification failed — aborted.".into(),
+            ));
             return;
         }
 
@@ -191,7 +225,21 @@ pub fn launch_silent_install_and_relaunch(installer_path: &str) -> bool {
     use std::os::windows::process::CommandExt;
     const CREATE_NO_WINDOW: u32 = 0x0800_0000;
 
-    let escaped = installer_path.replace('\'', "''");
+    let path = Path::new(installer_path);
+    if path.file_name().and_then(|n| n.to_str()) != Some("Wireline-AutoUpdate.exe") {
+        return false;
+    }
+    let Ok(canon_installer) = std::fs::canonicalize(path) else {
+        return false;
+    };
+    let Ok(canon_temp) = std::fs::canonicalize(std::env::temp_dir()) else {
+        return false;
+    };
+    if !canon_installer.starts_with(&canon_temp) {
+        return false;
+    }
+
+    let escaped = canon_installer.to_string_lossy().replace('\'', "''");
     let script = format!(
         "Start-Sleep -Milliseconds 700; \
          Start-Process -FilePath '{escaped}' -ArgumentList '/S' -Wait; \
@@ -227,5 +275,22 @@ mod tests {
         assert_eq!(parse_rfc3339_utc("1970-01-01T00:00:00Z"), Some(0));
         assert_eq!(parse_rfc3339_utc("2026-11-28T10:32:10Z"), Some(1_795_861_930));
         assert!(parse_rfc3339_utc("bad").is_none());
+    }
+
+    #[test]
+    fn updater_enforces_url_allowlist_and_sha256_digest() {
+        assert!(is_allowed_release_download_url(
+            "https://github.com/skibidiboydawg/wireline/releases/download/v0.1.0/Wireline-Setup.exe"
+        ));
+        assert!(!is_allowed_release_download_url("https://evil.example.com/Wireline-Setup.exe"));
+        assert!(!is_allowed_release_download_url("http://github.com/skibidiboydawg/wireline/releases/download/v0.1.0/Wireline-Setup.exe"));
+
+        // SHA-256("abc") = ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad
+        assert!(verify_asset_digest(
+            b"abc",
+            Some("sha256:ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad")
+        ));
+        assert!(!verify_asset_digest(b"abc", Some("sha256:0000")));
+        assert!(!verify_asset_digest(b"abc", Some("md5:900150983cd24fb0d6963f7d28e17f72")));
     }
 }
