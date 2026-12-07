@@ -393,8 +393,8 @@ async fn handle_client_msg(state: &Arc<AppState>, user_id: i64, username: &str, 
             let Some(scope) = channel_scope(state, user_id, channel_id).await else {
                 return;
             };
-            match db::toggle_reaction(&state.db, message_id, user_id, emoji).await {
-                Ok(added) => hub.send(
+            match db::toggle_reaction(&state.db, message_id, channel_id, user_id, emoji).await {
+                Ok(Some(added)) => hub.send(
                     scope,
                     None,
                     &WsServerMsg::ReactionUpdated {
@@ -405,6 +405,7 @@ async fn handle_client_msg(state: &Arc<AppState>, user_id: i64, username: &str, 
                         added,
                     },
                 ),
+                Ok(None) => return,
                 Err(e) => tracing::warn!("toggle reaction failed: {e}"),
             }
         }

@@ -183,7 +183,20 @@ pub async fn get(
     headers: HeaderMap,
     Path(user_id): Path<i64>,
 ) -> Result<Json<AvatarInfo>, ApiError> {
-    bearer(&headers, &state.jwt_secret)?;
+    let claims = bearer(&headers, &state.jwt_secret)?;
+    // Avatars are private to people you share a conversation with. This keeps
+    // the endpoint from being a directory of every user's picture by id.
+    if claims.sub != user_id {
+        let friends = db::are_friends(&state.db, claims.sub, user_id)
+            .await
+            .map_err(internal)?;
+        let shared = db::share_channel(&state.db, claims.sub, user_id)
+            .await
+            .map_err(internal)?;
+        if !friends && !shared {
+            return Err((StatusCode::FORBIDDEN, "no access to this avatar".to_string()));
+        }
+    }
     let row = sqlx::query("SELECT avatar_hash, avatar_mime, avatar_data FROM users WHERE id = $1")
         .bind(user_id)
         .fetch_optional(&state.db)

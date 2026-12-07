@@ -193,7 +193,14 @@ impl Config {
             let _ = fs::create_dir_all(parent);
         }
         if let Ok(json) = serde_json::to_string_pretty(self) {
-            let _ = fs::write(path, json);
+            let _ = fs::write(&path, json);
+            // The file holds a 14-day bearer token; keep it private to this user
+            // even when the default umask is permissive.
+            #[cfg(unix)]
+            {
+                use std::os::unix::fs::PermissionsExt;
+                let _ = fs::set_permissions(&path, fs::Permissions::from_mode(0o600));
+            }
         }
     }
 

@@ -6,65 +6,70 @@
 <title>Wireline</title>
 <style>
 :root, [data-theme="dark"] {
-  --canvas: #0b0d12;
-  --sidebar: #10131a;
-  --surface: #161a24;
-  --surface-alt: #1e2433;
-  --floating: #131722;
-  --hover: #1b202d;
-  --active: #1f2636;
-  --row-hover: rgba(203, 218, 245, 0.032);
-  --input-bg: #11151e;
-  --border: rgba(203, 218, 245, 0.10);
-  --hairline: rgba(203, 218, 245, 0.065);
-  --text-primary: #f1f4fa;
-  --text-secondary: #b6c0d4;
-  --text-muted: #8491ab;
-  --text-link: #5eb0ef;
-  --accent: #2ba87e;
-  --accent-hover: #23916b;
-  --accent-soft: rgba(43, 168, 126, 0.15);
-  --accent-ring: rgba(43, 168, 126, 0.25);
-  --on-accent: #ecfdf5;
-  --on-danger: #fef2f2;
-  --own-text: #ecfdf5;
-  --success: #34b36d;
-  --warning: #d99838;
-  --danger: #d95353;
-  --shadow: 0 1px 2px rgba(0, 0, 0, 0.48), 0 12px 28px -4px rgba(0, 0, 0, 0.54);
+  --font-ui: "Segoe UI Variable Text", "Segoe UI", -apple-system, BlinkMacSystemFont, Inter, Roboto, "Noto Sans", sans-serif;
+  --font-display: "Segoe UI Variable Display", "Segoe UI", Inter, "Noto Sans", sans-serif;
+  --font-mono: "Cascadia Code", "SFMono-Regular", Consolas, "Liberation Mono", monospace;
+  --canvas: #14181c;
+  --sidebar: #0f1317;
+  --surface: #1a2026;
+  --surface-alt: #222a31;
+  --floating: #161c22;
+  --hover: #1f272e;
+  --active: #26313a;
+  --row-hover: rgba(243, 239, 230, 0.035);
+  --input-bg: #11161a;
+  --border: rgba(243, 239, 230, 0.11);
+  --hairline: rgba(243, 239, 230, 0.07);
+  --text-primary: #f3efe6;
+  --text-secondary: #c3bcae;
+  --text-muted: #9a9386;
+  --text-link: #e6a25e;
+  --accent: #e6a25e;
+  --accent-hover: #f0b374;
+  --accent-soft: rgba(230, 162, 94, 0.14);
+  --accent-ring: rgba(230, 162, 94, 0.30);
+  --on-accent: #1a1208;
+  --on-danger: #2a0f12;
+  --on-success: #0f1a14;
+  --own-text: #1a1208;
+  --success: #6fcf97;
+  --warning: #e0b062;
+  --danger: #e06c75;
+  --shadow: 0 1px 2px rgba(0, 0, 0, 0.5), 0 18px 44px -10px rgba(0, 0, 0, 0.62);
 }
 [data-theme="light"] {
-  --canvas: #ffffff;
-  --sidebar: #f5f7fb;
-  --surface: #edf1f7;
-  --surface-alt: #e1e7f0;
-  --floating: #ffffff;
-  --hover: #e7ecf4;
-  --active: #e2f3ec;
-  --row-hover: rgba(15, 23, 42, 0.03);
-  --input-bg: #f8fafd;
-  --border: #d8e0ec;
-  --hairline: #e6ecf4;
-  --text-primary: #0f172a;
-  --text-secondary: #435066;
-  --text-muted: #5d6b82;
-  --text-link: #0b6ec7;
-  --accent: #0f8560;
-  --accent-hover: #0b6e4f;
-  --accent-soft: #d7f3e8;
-  --accent-ring: rgba(15, 133, 96, 0.22);
-  --on-accent: #f0fdf8;
-  --on-danger: #fef2f2;
-  --own-text: #f0fdf8;
-  --success: #16934a;
-  --warning: #c87908;
-  --danger: #c93838;
-  --shadow: 0 1px 2px rgba(15, 23, 42, 0.07), 0 10px 24px -4px rgba(15, 23, 42, 0.12);
+  --canvas: #fbf8f2;
+  --sidebar: #f2ede3;
+  --surface: #ece5d8;
+  --surface-alt: #e2d9c8;
+  --floating: #fffdf8;
+  --hover: #e8e0d2;
+  --active: #f6e3cc;
+  --row-hover: rgba(31, 26, 20, 0.03);
+  --input-bg: #fffdf8;
+  --border: #ddd2c0;
+  --hairline: #e9e1d4;
+  --text-primary: #1f1a14;
+  --text-secondary: #4a4238;
+  --text-muted: #6d6458;
+  --text-link: #8a4b12;
+  --accent: #8a4b12;
+  --accent-hover: #6f3a0b;
+  --accent-soft: #f6e3cc;
+  --accent-ring: rgba(138, 75, 18, 0.22);
+  --on-accent: #fffdf8;
+  --on-danger: #fffdf8;
+  --on-success: #fffdf8;
+  --own-text: #fffdf8;
+  --success: #1f7a4d;
+  --warning: #9a6208;
+  --danger: #b23a3a;
+  --shadow: 0 1px 2px rgba(31, 26, 20, 0.06), 0 12px 28px -6px rgba(31, 26, 20, 0.16);
 }
 * { box-sizing: border-box; margin: 0; padding: 0; }
 html, body {
   height: 100%; width: 100%; overflow: hidden;
-  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Inter, sans-serif;
+  font-family: var(--font-ui);
   background: var(--canvas); color: var(--text-primary);
   font-size: var(--chat-font-size, 15.5px);
   -webkit-font-smoothing: antialiased;
@@ -88,9 +93,9 @@ h1, h2, h3 { line-height: 1.15; letter-spacing: -0.02em; }
 .msg-new { animation: messageIn 200ms cubic-bezier(0.34, 1.56, 0.64, 1) forwards; }
 
 @keyframes onlinePulse {
-  0% { box-shadow: 0 0 0 0 rgba(34, 197, 94, 0.45); }
-  70% { box-shadow: 0 0 0 4px rgba(34, 197, 94, 0); }
-  100% { box-shadow: 0 0 0 0 rgba(34, 197, 94, 0); }
+  0% { box-shadow: 0 0 0 0 rgba(111, 207, 151, 0.45); }
+  70% { box-shadow: 0 0 0 4px rgba(111, 207, 151, 0); }
+  100% { box-shadow: 0 0 0 0 rgba(111, 207, 151, 0); }
 }
 .dot-online { background: var(--success); animation: onlinePulse 2.5s ease-out infinite; }
 .dot-away { background: var(--warning); }
@@ -160,20 +165,62 @@ h1, h2, h3 { line-height: 1.15; letter-spacing: -0.02em; }
 
 /* Auth Screen — left-aligned typography, persistent labels, explicit consent */
 .auth-wrap {
+  position: relative; isolation: isolate;
   height: 100%; display: flex; flex-direction: column; align-items: center; justify-content: center;
-  background: var(--sidebar); padding: 24px; gap: 16px; overflow-y: auto;
+  background: var(--sidebar); padding: 32px 24px; gap: 18px; overflow-y: auto;
+}
+.auth-wrap::before {
+  content: ''; position: absolute; inset: 0; z-index: -1; pointer-events: none;
+  background:
+    radial-gradient(760px 380px at 50% -14%, var(--accent-soft), transparent 72%),
+    repeating-linear-gradient(90deg, var(--hairline) 0 1px, transparent 1px 104px);
+  opacity: 0.9;
 }
 .auth-card {
   width: 100%; max-width: 430px; background: var(--canvas);
   border: 1px solid var(--border); border-radius: 14px; padding: 30px 32px;
   box-shadow: var(--shadow); text-align: left;
+  animation: authRise 480ms 60ms cubic-bezier(0.2, 0.7, 0.2, 1) both;
 }
 .auth-brand {
   display: inline-flex; align-items: center; gap: 8px; margin-bottom: 18px;
   font-size: 13.5px; font-weight: 600; color: var(--text-secondary);
 }
-.auth-brand-dot { width: 9px; height: 9px; border-radius: 3px; background: var(--accent); }
-.auth-card h1 { font-size: 24px; font-weight: 600; text-align: left; line-height: 1.15; margin-bottom: 6px; }
+.auth-brand-dot { width: 18px; height: 3px; border-radius: 2px; background: linear-gradient(90deg, var(--accent), var(--accent-hover)); }
+
+/* The signal line: one quiet, product-specific moment — a pulse travelling
+   down the private line that gives Wireline its name. */
+.auth-hero {
+  width: 100%; max-width: 430px; display: flex; flex-direction: column; align-items: center;
+  gap: 9px; animation: authRise 420ms cubic-bezier(0.2, 0.7, 0.2, 1) both;
+}
+.auth-line {
+  position: relative; width: 100%; height: 3px; overflow: hidden;
+}
+.auth-line::before {
+  content: ''; position: absolute; left: 0; right: 0; top: 1px; height: 1px;
+  background: linear-gradient(90deg, transparent, var(--border) 14%, var(--border) 86%, transparent);
+}
+.auth-line::after {
+  content: ''; position: absolute; top: 0; left: 0; width: 72px; height: 3px; border-radius: 2px;
+  background: linear-gradient(90deg, transparent, var(--accent), transparent);
+  animation: signalTravel 3.8s cubic-bezier(0.45, 0, 0.55, 1) infinite;
+}
+.auth-note {
+  font-family: var(--font-mono); font-size: 10px; letter-spacing: 0.16em;
+  text-transform: uppercase; color: var(--text-muted); text-align: center;
+}
+@keyframes signalTravel {
+  0% { transform: translateX(-100%); opacity: 0; }
+  12% { opacity: 1; }
+  88% { opacity: 1; }
+  100% { transform: translateX(560%); opacity: 0; }
+}
+@keyframes authRise {
+  from { opacity: 0; transform: translateY(10px); }
+  to { opacity: 1; transform: none; }
+}
+.auth-card h1 { font-family: var(--font-display); font-size: 25px; font-weight: 600; text-align: left; line-height: 1.14; letter-spacing: -0.025em; margin-bottom: 7px; text-wrap: balance; }
 .auth-sub { font-size: 14px; font-weight: 400; color: var(--text-muted); text-align: left; line-height: 1.45; margin-bottom: 22px; }
 .field-label { display: block; font-size: 12.5px; font-weight: 600; color: var(--text-secondary); margin-bottom: 6px; margin-top: 14px; }
 .text-input {
@@ -225,7 +272,7 @@ h1, h2, h3 { line-height: 1.15; letter-spacing: -0.02em; }
 .profile-chip:hover { background: var(--hover); border-color: var(--border); }
 .avatar {
   position: relative; border-radius: 50%; display: flex; align-items: center;
-  justify-content: center; color: #fff; font-weight: 600; flex-shrink: 0; user-select: none;
+  justify-content: center; color: #fffaf2; font-weight: 600; flex-shrink: 0; user-select: none;
   background-color: var(--surface-alt);
 }
 .avatar img {
@@ -241,9 +288,9 @@ h1, h2, h3 { line-height: 1.15; letter-spacing: -0.02em; }
   border: 1px solid transparent; transition: background 140ms, color 140ms, border-color 140ms; flex-shrink: 0;
 }
 .icon-btn:hover { background: var(--hover); color: var(--text-primary); border-color: var(--border); }
-.icon-btn.active { background: var(--accent); color: #fff; }
-.icon-btn.danger { background: var(--danger); color: #fff; }
-.icon-btn.success { background: var(--success); color: #fff; }
+.icon-btn.active { background: var(--accent); color: var(--on-accent); }
+.icon-btn.danger { background: var(--danger); color: var(--on-danger); }
+.icon-btn.success { background: var(--success); color: var(--on-success); }
 
 .side-body { flex: 1; min-height: 0; display: flex; flex-direction: column; padding: 10px; gap: 10px; }
 .seg-switch {
@@ -258,11 +305,11 @@ h1, h2, h3 { line-height: 1.15; letter-spacing: -0.02em; }
 .seg-btn:not(.active):hover { background: var(--hover); color: var(--text-primary); }
 .pill-badge {
   min-width: 17px; height: 17px; padding: 0 5px; border-radius: 5px;
-  background: var(--accent); color: #fff; font-size: 10px; font-weight: 700;
+  background: var(--accent); color: var(--on-accent); font-size: 10px; font-weight: 700;
   display: inline-flex; align-items: center; justify-content: center;
   font-variant-numeric: tabular-nums;
 }
-.pill-badge.green { background: var(--accent-soft); color: var(--accent); border: 1px solid rgba(16, 185, 129, 0.45); }
+.pill-badge.green { background: var(--accent-soft); color: var(--accent); border: 1px solid var(--accent-ring); }
 
 .search-pill {
   display: flex; align-items: center; gap: 7px; background: var(--input-bg);
@@ -272,7 +319,7 @@ h1, h2, h3 { line-height: 1.15; letter-spacing: -0.02em; }
 .search-pill:focus-within { border-color: var(--accent); }
 .search-pill input { flex: 1; min-width: 0; border: none; background: transparent; outline: none; font-size: 13px; }
 .kbd-hint {
-  font-family: ui-monospace, Consolas, monospace; font-size: 10px; font-weight: 600;
+  font-family: var(--font-mono); font-size: 10px; font-weight: 600;
   color: var(--text-muted); background: var(--surface); border: 1px solid var(--border);
   border-radius: 4px; padding: 1px 5px; flex-shrink: 0; user-select: none;
 }
@@ -294,7 +341,7 @@ h1, h2, h3 { line-height: 1.15; letter-spacing: -0.02em; }
 .dm-meta { flex: 1; min-width: 0; }
 .dm-top { display: flex; align-items: baseline; justify-content: space-between; gap: 6px; }
 .dm-name { font-size: 14px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.dm-time { font-family: ui-monospace, Consolas, monospace; font-size: 11px; color: var(--text-muted); flex-shrink: 0; font-variant-numeric: tabular-nums; text-align: right; }
+.dm-time { font-family: var(--font-mono); font-size: 11px; color: var(--text-muted); flex-shrink: 0; font-variant-numeric: tabular-nums; text-align: right; }
 .dm-prev { font-size: 12.5px; color: var(--text-muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; margin-top: 1px; }
 
 .call-float-card {
@@ -307,8 +354,8 @@ h1, h2, h3 { line-height: 1.15; letter-spacing: -0.02em; }
   display: flex; align-items: center; justify-content: center;
 }
 .call-float-btns button:hover { background: var(--hover); }
-.call-float-btns button.on-danger { background: var(--danger); border-color: var(--danger); color: #fff; }
-.call-float-btns button.on-success { background: var(--accent); border-color: var(--accent); color: #fff; }
+.call-float-btns button.on-danger { background: var(--danger); border-color: var(--danger); color: var(--on-danger); }
+.call-float-btns button.on-success { background: var(--accent); border-color: var(--accent); color: var(--on-accent); }
 
 /* Main Workspace */
 .main { flex: 1; min-width: 0; display: flex; flex-direction: column; background: var(--canvas); }
@@ -323,9 +370,9 @@ h1, h2, h3 { line-height: 1.15; letter-spacing: -0.02em; }
   border: 1px solid var(--border); color: var(--text-primary); font-size: 13px; font-weight: 600;
   display: inline-flex; align-items: center; gap: 7px; transition: all 140ms ease;
 }
-.call-pill-btn:hover { background: var(--accent); border-color: var(--accent); color: #fff; box-shadow: 0 0 0 3px var(--accent-ring); }
+.call-pill-btn:hover { background: var(--accent); border-color: var(--accent); color: var(--on-accent); box-shadow: 0 0 0 3px var(--accent-ring); }
 .call-pill-btn:focus-visible { outline: none; box-shadow: 0 0 0 3px var(--accent-ring); }
-.call-pill-btn.in-call { background: var(--accent); border-color: var(--accent); color: #fff; }
+.call-pill-btn.in-call { background: var(--accent); border-color: var(--accent); color: var(--on-accent); }
 
 /* Scalable Call Stage */
 .call-stage-wrap { padding: 12px 24px 0; flex-shrink: 0; }
@@ -338,16 +385,16 @@ h1, h2, h3 { line-height: 1.15; letter-spacing: -0.02em; }
   border-bottom: 1px solid rgba(255, 255, 255, 0.06);
 }
 .live-pill {
-  background: var(--danger); color: #fff; font-family: ui-monospace, Consolas, monospace;
+  background: var(--danger); color: var(--on-danger); font-family: var(--font-mono);
   font-size: 10px; font-weight: 700; padding: 2px 7px; border-radius: 4px; letter-spacing: 0.06em;
 }
 .mini-pill {
-  height: 24px; padding: 0 8px; border-radius: 5px; background: #17191f; border: 1px solid rgba(255,255,255,0.08);
-  color: #c8cdd8; font-family: ui-monospace, Consolas, monospace;
+  height: 24px; padding: 0 8px; border-radius: 5px; background: #171c21; border: 1px solid rgba(243, 239, 230, 0.10);
+  color: #c3bcae; font-family: var(--font-mono);
   font-size: 11px; font-weight: 600; display: inline-flex; align-items: center; gap: 4px;
 }
-.mini-pill:hover { background: #222630; color: #fff; }
-.mini-pill.active { background: var(--accent); border-color: var(--accent); color: #fff; }
+.mini-pill:hover { background: #242c33; color: #f3efe6; }
+.mini-pill.active { background: var(--accent); border-color: var(--accent); color: var(--on-accent); }
 .call-stage-body {
   flex: 1; min-height: 0; display: flex; align-items: center; justify-content: center;
   padding: 8px 16px; gap: 14px; overflow: hidden;
@@ -361,20 +408,20 @@ h1, h2, h3 { line-height: 1.15; letter-spacing: -0.02em; }
   display: flex; flex-direction: column; align-items: center; justify-content: center;
   position: relative; border: 1.5px solid rgba(255,255,255,0.08); transition: border-color 150ms;
 }
-.p-tile.speaking { border-color: var(--accent); box-shadow: 0 0 0 2px rgba(16, 185, 129, 0.25); }
+.p-tile.speaking { border-color: var(--accent); box-shadow: 0 0 0 2px rgba(230, 162, 94, 0.28); }
 .p-tile-name { position: absolute; left: 10px; bottom: 8px; font-size: 12px; font-weight: 600; }
 .call-stage-dock {
   padding: 8px 0 11px; display: flex; align-items: center; justify-content: center; gap: 8px;
 }
 .call-circle {
-  width: 38px; height: 36px; border-radius: 8px; background: #17191f; border: 1px solid rgba(255,255,255,0.1); color: #fff;
+  width: 38px; height: 36px; border-radius: 8px; background: #171c21; border: 1px solid rgba(243, 239, 230, 0.10); color: #f3efe6;
   display: inline-flex; align-items: center; justify-content: center;
   transition: background 140ms, border-color 140ms;
 }
-.call-circle:hover { background: #242833; }
-.call-circle.on-white { background: #f4f4f6; border-color: #f4f4f6; color: #0c0d10; }
-.call-circle.on-green { background: var(--accent); border-color: var(--accent); color: #fff; }
-.call-circle.on-red { background: var(--danger); border-color: var(--danger); color: #fff; }
+.call-circle:hover { background: #242c33; }
+.call-circle.on-white { background: #f3efe6; border-color: #f3efe6; color: #161a1e; }
+.call-circle.on-green { background: var(--accent); border-color: var(--accent); color: var(--on-accent); }
+.call-circle.on-red { background: var(--danger); border-color: var(--danger); color: var(--on-danger); }
 .resize-grip {
   height: 12px; display: flex; align-items: center; justify-content: center; cursor: ns-resize;
 }
@@ -402,7 +449,7 @@ h1, h2, h3 { line-height: 1.15; letter-spacing: -0.02em; }
 }
 .call-event-card.missed { border-color: rgba(239, 68, 68, 0.35); background: rgba(239, 68, 68, 0.06); }
 .call-event-left { display: flex; align-items: center; gap: 9px; min-width: 0; }
-.call-event-ts { font-family: ui-monospace, Consolas, monospace; font-size: 11.5px; color: var(--text-muted); flex-shrink: 0; }
+.call-event-ts { font-family: var(--font-mono); font-size: 11.5px; color: var(--text-muted); flex-shrink: 0; }
 
 .msg-row {
   position: relative; display: flex; align-items: flex-start; gap: 12px;
@@ -419,7 +466,7 @@ h1, h2, h3 { line-height: 1.15; letter-spacing: -0.02em; }
   width: 36px; flex-shrink: 0; display: flex; justify-content: center; padding-top: 2px;
 }
 .msg-hover-ts {
-  font-family: ui-monospace, Consolas, monospace; font-size: 10.5px; color: var(--text-muted);
+  font-family: var(--font-mono); font-size: 10.5px; color: var(--text-muted);
   opacity: 0; transition: opacity 100ms ease; user-select: none; line-height: 22px; font-variant-numeric: tabular-nums;
 }
 .msg-row:hover .msg-hover-ts { opacity: 1; }
@@ -430,12 +477,12 @@ h1, h2, h3 { line-height: 1.15; letter-spacing: -0.02em; }
 .msg-author { font-size: 14.5px; font-weight: 600; color: var(--text-primary); }
 .msg-row.mine .msg-author { color: var(--accent); }
 .msg-you-tag {
-  font-family: ui-monospace, Consolas, monospace; font-size: 10px; font-weight: 700;
+  font-family: var(--font-mono); font-size: 10px; font-weight: 700;
   color: var(--accent); background: var(--accent-soft); padding: 1px 5px; border-radius: 4px;
   letter-spacing: 0.04em; text-transform: uppercase;
 }
 .msg-ts {
-  font-family: ui-monospace, Consolas, monospace; font-size: 11.5px; color: var(--text-muted);
+  font-family: var(--font-mono); font-size: 11.5px; color: var(--text-muted);
   font-variant-numeric: tabular-nums;
 }
 .msg-edited { font-size: 11px; color: var(--text-muted); margin-left: 5px; }
@@ -470,11 +517,11 @@ h1, h2, h3 { line-height: 1.15; letter-spacing: -0.02em; }
 .spoiler { background: var(--surface-alt); color: transparent; border-radius: 4px; padding: 1px 5px; cursor: pointer; }
 .spoiler.open { color: inherit; background: rgba(128,128,128,0.18); }
 .code-inline {
-  font-family: ui-monospace, Consolas, monospace; font-size: 0.88em; padding: 1px 6px;
+  font-family: var(--font-mono); font-size: 0.88em; padding: 1px 6px;
   border-radius: 5px; background: var(--surface); border: 1px solid var(--border); color: var(--text-primary);
 }
 .code-block {
-  font-family: ui-monospace, Consolas, monospace; font-size: 0.88em; padding: 10px 12px;
+  font-family: var(--font-mono); font-size: 0.88em; padding: 10px 12px;
   border-radius: 8px; background: var(--surface); border: 1px solid var(--border);
   overflow-x: auto; margin: 6px 0; white-space: pre; max-width: 100%;
 }
@@ -503,7 +550,7 @@ h1, h2, h3 { line-height: 1.15; letter-spacing: -0.02em; }
   font-size: var(--chat-font-size, 15.5px); height: 32px; padding: 0 4px;
 }
 .send-btn {
-  height: 32px; padding: 0 12px; border-radius: 7px; background: var(--accent); color: #fff;
+  height: 32px; padding: 0 12px; border-radius: 7px; background: var(--accent); color: var(--on-accent);
   display: inline-flex; align-items: center; justify-content: center; gap: 6px;
   font-size: 13px; font-weight: 600; flex-shrink: 0; transition: background 140ms ease;
 }
@@ -518,7 +565,7 @@ h1, h2, h3 { line-height: 1.15; letter-spacing: -0.02em; }
 }
 .tab-btn:hover { background: var(--hover); color: var(--text-primary); }
 .tab-btn.active { color: var(--text-primary); }
-.tab-btn.add-btn { background: var(--accent); color: #fff; }
+.tab-btn.add-btn { background: var(--accent); color: var(--on-accent); }
 .tab-btn.add-btn.active { background: var(--accent-soft); color: var(--accent); }
 .tab-indicator {
   position: absolute; bottom: 0; height: 2px; background: var(--accent);
@@ -542,9 +589,9 @@ h1, h2, h3 { line-height: 1.15; letter-spacing: -0.02em; }
   border: 1px solid var(--border); color: var(--text-primary);
   display: inline-flex; align-items: center; justify-content: center;
 }
-.circle-act:hover { background: var(--accent); border-color: var(--accent); color: #fff; }
-.circle-act.accept:hover { background: var(--success); border-color: var(--success); color: #fff; }
-.circle-act.decline:hover { background: var(--danger); border-color: var(--danger); color: #fff; }
+.circle-act:hover { background: var(--accent); border-color: var(--accent); color: var(--on-accent); }
+.circle-act.accept:hover { background: var(--success); border-color: var(--success); color: var(--on-success); }
+.circle-act.decline:hover { background: var(--danger); border-color: var(--danger); color: var(--on-danger); }
 
 /* Popovers, Modals, Toasts — crisp scrim (no muddy blur), layered depth, generous horizontal padding */
 .backdrop {
@@ -614,7 +661,7 @@ h1, h2, h3 { line-height: 1.15; letter-spacing: -0.02em; }
 
 /* Group chats */
 .group-av {
-  border-radius: 9px; display: flex; align-items: center; justify-content: center; color: #fff;
+  border-radius: 9px; display: flex; align-items: center; justify-content: center; color: #fffaf2;
   font-weight: 700; flex-shrink: 0; user-select: none; letter-spacing: 0.02em;
   box-shadow: inset 0 0 0 1px rgba(255,255,255,0.12);
 }
@@ -642,14 +689,14 @@ h1, h2, h3 { line-height: 1.15; letter-spacing: -0.02em; }
   font-size: 14px; font-weight: 500; border: 1px solid transparent;
 }
 .gm-row:hover { background: var(--hover); }
-.gm-row.on { background: var(--accent-soft); border-color: rgba(16, 185, 129, 0.35); }
+.gm-row.on { background: var(--accent-soft); border-color: var(--accent-ring); }
 .gm-row input { display: none; }
 .gm-row .gm-name { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .gm-check {
   width: 18px; height: 18px; border-radius: 5px; border: 1.5px solid var(--border); display: inline-flex;
   align-items: center; justify-content: center; color: transparent; flex-shrink: 0;
 }
-.gm-row.on .gm-check { background: var(--accent); border-color: var(--accent); color: #fff; }
+.gm-row.on .gm-check { background: var(--accent); border-color: var(--accent); color: var(--on-accent); }
 .gm-check svg { width: 12px; height: 12px; }
 .gm-empty { padding: 22px; text-align: center; color: var(--text-muted); font-size: 13px; }
 .gm-actions { display: flex; justify-content: flex-end; gap: 8px; margin-top: 16px; }
@@ -870,10 +917,10 @@ h1, h2, h3 { line-height: 1.15; letter-spacing: -0.02em; }
   savePrefs();
 
   function avColor(name, mine) {
-    if (mine) return '#10b981';
+    if (mine) return '#8a4b12';
     let h = 2166136261;
     for (let i = 0; i < name.length; i++) { h ^= name.charCodeAt(i); h = Math.imul(h, 16777619); }
-    const pal = ['#0ea5e9','#14b8a6','#f59e0b','#f43f5e','#3b82f6'];
+    const pal = ['#8a4b12','#7a2f3a','#1f5c45','#34406b','#2f5d6b','#6b5316'];
     return pal[Math.abs(h) % pal.length];
   }
   function esc(s) {
@@ -1432,6 +1479,10 @@ h1, h2, h3 { line-height: 1.15; letter-spacing: -0.02em; }
     if (!state.session) {
       root.innerHTML = `
         <div class="auth-wrap">
+          <div class="auth-hero">
+            <div class="auth-line" aria-hidden="true"></div>
+            <div class="auth-note">A private line, and nothing in between</div>
+          </div>
           <form class="auth-card" id="auth-form">
             <div class="auth-brand"><span class="auth-brand-dot"></span>Wireline</div>
             <h1>${state.authTab === 'login' ? 'Sign in to Wireline' : 'Create your account'}</h1>
@@ -1521,8 +1572,8 @@ h1, h2, h3 { line-height: 1.15; letter-spacing: -0.02em; }
                 <div style="font-size:12px;color:var(--text-muted);text-transform:capitalize">${esc(state.prefs.status)}</div>
               </div>
             </div>
-            <button class="icon-btn" id="btn-theme" title="Toggle Dark/Light Mode">${state.prefs.theme === 'dark' ? SVG.sun : SVG.moon}</button>
-            <button class="icon-btn" id="btn-settings" title="Settings">${SVG.gear}</button>
+            <button class="icon-btn" id="btn-theme" title="Toggle Dark/Light Mode" aria-label="Toggle theme">${state.prefs.theme === 'dark' ? SVG.sun : SVG.moon}</button>
+            <button class="icon-btn" id="btn-settings" title="Settings" aria-label="Settings">${SVG.gear}</button>
           </div>
 
           <div class="side-body">
@@ -1533,7 +1584,7 @@ h1, h2, h3 { line-height: 1.15; letter-spacing: -0.02em; }
             <div class="search-pill">${SVG.search}<input id="side-search" placeholder="Search conversations..." value="${esc(state.chatSearch)}" /><span class="kbd-hint">Ctrl K</span></div>
             <div class="sec-row" style="position:relative">
               <span class="sec-label">CONVERSATIONS</span>
-              <button class="icon-btn" style="width:24px;height:24px" id="btn-new-dm" title="New Chat or Group">${SVG.plus}</button>
+              <button class="icon-btn" style="width:24px;height:24px" id="btn-new-dm" title="New Chat or Group" aria-label="New chat or group">${SVG.plus}</button>
               ${state.showNewMenu ? `
                 <div class="popover new-menu ${animNewMenu ? 'modal-enter' : ''}" id="new-chat-menu" onclick="event.stopPropagation()">
                   <button class="menu-item" id="act-new-group">
@@ -1585,8 +1636,8 @@ h1, h2, h3 { line-height: 1.15; letter-spacing: -0.02em; }
               <div style="font-weight:600;font-size:14px">${esc(state.incomingCall.group || state.incomingCall.caller)}</div>
               <div style="font-size:12px;color:var(--success);margin-bottom:8px">${state.incomingCall.group ? `${esc(state.incomingCall.caller)} started a group call...` : 'Incoming voice call...'}</div>
               <div style="display:flex;gap:8px">
-                <button id="ans-call" style="flex:1;height:32px;border-radius:8px;background:var(--success);color:#fff;font-weight:600;font-size:13px">Answer</button>
-                <button id="dec-call" style="flex:1;height:32px;border-radius:8px;background:var(--danger);color:#fff;font-weight:600;font-size:13px">Decline</button>
+                <button id="ans-call" style="flex:1;height:32px;border-radius:8px;background:var(--success);color:var(--on-success);font-weight:600;font-size:13px">Answer</button>
+                <button id="dec-call" style="flex:1;height:32px;border-radius:8px;background:var(--danger);color:var(--on-danger);font-weight:600;font-size:13px">Decline</button>
               </div>
             </div>` : ''}
         </aside>
@@ -1710,17 +1761,17 @@ h1, h2, h3 { line-height: 1.15; letter-spacing: -0.02em; }
           ${state.msgSearchOpen ? `
             <div class="search-pill" style="width:220px"><input id="msg-search-input" placeholder="Search messages..." value="${esc(state.msgSearch)}" /><button id="close-msg-search">${SVG.x}</button></div>
           ` : `
-            ${isGroup ? `<button class="icon-btn" id="btn-add-member" title="Add Member">${SVG.userPlus}</button>` : ''}
+            ${isGroup ? `<button class="icon-btn" id="btn-add-member" title="Add Member" aria-label="Add member">${SVG.userPlus}</button>` : ''}
             <button class="call-pill-btn ${inThisCall || peerWaiting ? 'in-call' : ''}" id="btn-call">${SVG.phone} ${inThisCall ? 'In Call' : (peerWaiting ? 'Join Call' : 'Call')}</button>
-            <button class="icon-btn" id="btn-msg-search" title="Search">${SVG.search}</button>
+            <button class="icon-btn" id="btn-msg-search" title="Search" aria-label="Search messages">${SVG.search}</button>
           `}
         </div>
       </header>
 
       ${peerWaiting ? `
-        <div style="display:flex;align-items:center;justify-content:space-between;padding:9px 24px;background:rgba(34,197,94,0.13);border-bottom:1px solid rgba(34,197,94,0.35);gap:12px">
+        <div style="display:flex;align-items:center;justify-content:space-between;padding:9px 24px;background:var(--accent-soft);border-bottom:1px solid var(--accent-ring);gap:12px">
           <div style="display:flex;align-items:center;gap:9px;font-size:13.5px;font-weight:600">
-            <span style="color:var(--success);display:inline-flex">${SVG.phone}</span>
+            <span style="color:var(--accent);display:inline-flex">${SVG.phone}</span>
             <span>${esc(roomCallers.map(x => x.username).join(', '))} ${roomCallers.length === 1 ? 'is' : 'are'} in a call right now</span>
           </div>
           <button class="call-pill-btn in-call" id="btn-join-waiting" style="height:30px;padding:0 12px;font-size:12.5px">Join Call</button>
@@ -1806,7 +1857,7 @@ h1, h2, h3 { line-height: 1.15; letter-spacing: -0.02em; }
           <div class="typing-row" id="typing-row"></div>
           ${state.replyTo ? `<div class="reply-banner"><span>Replying to <b>${esc(state.replyTo.user)}</b>: ${esc(state.replyTo.text.slice(0,50))}</span><button id="cancel-reply">${SVG.x}</button></div>` : ''}
           <div class="composer-box ${state.replyTo ? 'has-reply' : ''}" style="position:relative">
-            <button class="icon-btn" id="btn-composer-plus" title="Insert formatting / code block">${SVG.plus}</button>
+            <button class="icon-btn" id="btn-composer-plus" title="Insert formatting / code block" aria-label="Insert formatting or code block">${SVG.plus}</button>
             ${state.showAttachMenu ? `
               <div class="popover ${animAttach ? 'modal-enter' : ''}" style="position:absolute;left:0;bottom:48px;width:196px;padding:6px" onclick="event.stopPropagation()">
                 <button class="opt-btn" data-insert-fmt="code" style="width:100%;text-align:left;border:none;background:transparent">Insert Code Block</button>
@@ -1814,7 +1865,7 @@ h1, h2, h3 { line-height: 1.15; letter-spacing: -0.02em; }
                 <button class="opt-btn" data-insert-fmt="bold" style="width:100%;text-align:left;border:none;background:transparent">Insert Bold **...**</button>
               </div>` : ''}
             <input id="draft-input" value="${esc(state.draft)}" placeholder="Message ${esc(ch.name)}..." autocomplete="off" />
-            <button class="icon-btn" id="btn-composer-emoji" title="Emoji">${SVG.smile}</button>
+            <button class="icon-btn" id="btn-composer-emoji" title="Emoji" aria-label="Insert emoji">${SVG.smile}</button>
             <button class="send-btn" id="btn-send" ${state.draft.trim() ? '' : 'disabled'} title="Send">${SVG.send}<span class="send-lbl">Send</span></button>
           </div>
         </div>
@@ -2063,7 +2114,7 @@ h1, h2, h3 { line-height: 1.15; letter-spacing: -0.02em; }
             <div class="gm-title">Create Group Chat</div>
             <div class="gm-sub">Pick friends to add — supports text, voice & multi-stream calls.</div>
           </div>
-          <button class="icon-btn" id="close-create-group">${SVG.x}</button>
+          <button class="icon-btn" id="close-create-group" aria-label="Close dialog">${SVG.x}</button>
         </div>
         <label class="field-label">GROUP NAME</label>
         <input class="text-input" id="group-name-input" placeholder="e.g. Squad, Late Night VC..." value="${esc(state.groupName)}" maxlength="64" />
@@ -2097,7 +2148,7 @@ h1, h2, h3 { line-height: 1.15; letter-spacing: -0.02em; }
             <div class="gm-title">Add to ${esc(ch.name)}</div>
             <div class="gm-sub">Select a friend to invite into this group chat.</div>
           </div>
-          <button class="icon-btn" id="close-add-member">${SVG.x}</button>
+          <button class="icon-btn" id="close-add-member" aria-label="Close dialog">${SVG.x}</button>
         </div>
         <div class="gm-list" style="margin-top:8px">
           ${candidates.length ? candidates.map(f => `

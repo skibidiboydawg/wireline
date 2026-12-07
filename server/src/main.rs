@@ -4,14 +4,52 @@ mod db;
 mod friends;
 mod hub;
 
-use axum::response::Html;
+use axum::extract::Request;
+use axum::http::{HeaderName, HeaderValue};
+use axum::middleware::Next;
+use axum::response::{Html, Response};
 use axum::routing::{get, post};
 use axum::Router;
 use sqlx::PgPool;
 use std::env;
 use std::net::SocketAddr;
 use std::sync::Arc;
-use tower_http::cors::CorsLayer;
+
+/// Baseline browser hardening. The web client is served same-origin, so a
+/// strict CSP is possible; `unsafe-inline` remains because the app is a single
+/// inline HTML document with inline event handlers.
+async fn security_headers(req: Request, next: Next) -> Response {
+    let mut response = next.run(req).await;
+    let headers = response.headers_mut();
+    let mut set = |name: &'static str, value: &'static str| {
+        headers.insert(HeaderName::from_static(name), HeaderValue::from_static(value));
+    };
+    set("x-content-type-options", "nosniff");
+    set("x-frame-options", "DENY");
+    set("referrer-policy", "no-referrer");
+    set(
+        "permissions-policy",
+        "camera=(), microphone=(self), display-capture=(self), geolocation=()",
+    );
+    set(
+        "content-security-policy",
+        "default-src 'self'; \
+         script-src 'self' 'unsafe-inline'; \
+         style-src 'self' 'unsafe-inline'; \
+         img-src 'self' data: blob:; \
+         media-src 'self' blob:; \
+         connect-src 'self' ws: wss:; \
+         font-src 'self' data:; \
+         frame-ancestors 'none'; \
+         base-uri 'none'; \
+         form-action 'self'",
+    );
+    set(
+        "strict-transport-security",
+        "max-age=31536000; includeSubDomains",
+    );
+    response
+}
 
 pub struct AppState {
     pub db: PgPool,
@@ -133,7 +171,9 @@ async fn main() {
         .route("/api/avatar/{user_id}", get(avatar::get))
         .route("/api/account", axum::routing::delete(auth::delete_account))
         .route("/ws", get(hub::ws_handler))
-        .layer(CorsLayer::permissive())
+        // No CORS layer: the web client is same-origin and the desktop client
+        // is not a browser, so cross-origin reads are never required.
+        .layer(axum::middleware::from_fn(security_headers))
         .with_state(state);
 
     let addr = SocketAddr::from(([0, 0, 0, 0], port));

@@ -164,20 +164,13 @@ pub fn issue_jwt_with_ip(
         exp,
         ip_fp,
     };
-    encode(
-        &Header::default(),
-        &claims,
-        &EncodingKey::from_secret(secret.as_bytes()),
-    )
+    let key = EncodingKey::from_secret(secret.as_bytes())?;
+    encode(&Header::default(), &claims, &key)
 }
 
 pub fn verify_jwt(secret: &str, token: &str) -> Result<Claims, jsonwebtoken::errors::Error> {
-    decode::<Claims>(
-        token,
-        &DecodingKey::from_secret(secret.as_bytes()),
-        &Validation::default(),
-    )
-    .map(|d| d.claims)
+    let key = DecodingKey::from_secret(secret.as_bytes())?;
+    decode::<Claims>(token, &key, &Validation::default()).map(|d| d.claims)
 }
 
 /// Validates that an IP-bound JWT matches the incoming request's client IP subnet.

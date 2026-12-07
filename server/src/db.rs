@@ -772,13 +772,27 @@ pub async fn list_messages(
     Ok(msgs)
 }
 
-/// Toggles a reaction for `(message_id, user_id, emoji)`. Returns `true` if added, `false` if removed.
+/// Toggles a reaction for `(message_id, user_id, emoji)`. Returns `true` if added,
+/// `false` if removed, or `None` when `message_id` does not belong to `channel_id`
+/// (prevents reacting to messages in channels the caller is not a member of).
 pub async fn toggle_reaction(
     pool: &PgPool,
     message_id: i64,
+    channel_id: i64,
     user_id: i64,
     emoji: &str,
-) -> Result<bool, sqlx::Error> {
+) -> Result<Option<bool>, sqlx::Error> {
+    let exists: bool = sqlx::query_scalar(
+        "SELECT EXISTS(SELECT 1 FROM messages WHERE id = $1 AND channel_id = $2)",
+    )
+    .bind(message_id)
+    .bind(channel_id)
+    .fetch_one(pool)
+    .await?;
+    if !exists {
+        return Ok(None);
+    }
+
     let deleted = sqlx::query(
         "DELETE FROM message_reactions
          WHERE message_id = $1 AND user_id = $2 AND emoji = $3",
@@ -791,7 +805,7 @@ pub async fn toggle_reaction(
     .rows_affected();
 
     if deleted > 0 {
-        return Ok(false);
+        return Ok(Some(false));
     }
 
     sqlx::query(
@@ -804,7 +818,23 @@ pub async fn toggle_reaction(
     .bind(emoji)
     .execute(pool)
     .await?;
-    Ok(true)
+    Ok(Some(true))
+}
+
+/// True when both users belong to at least one common channel (DM or group).
+pub async fn share_channel(pool: &PgPool, a: i64, b: i64) -> Result<bool, sqlx::Error> {
+    let row = sqlx::query(
+        "SELECT EXISTS(
+            SELECT 1 FROM channel_members m1
+            JOIN channel_members m2 ON m1.channel_id = m2.channel_id
+            WHERE m1.user_id = $1 AND m2.user_id = $2
+         ) AS shared",
+    )
+    .bind(a)
+    .bind(b)
+    .fetch_one(pool)
+    .await?;
+    Ok(row.get("shared"))
 }
 
 /// Edits a message owned by `user_id`, returning `(channel_id, edited_at)` on success.
