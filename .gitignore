@@ -1,6 +1,7 @@
 # Secrets & environment — never commit any .env file
 .env
 .env.*
+!.env.example
 /target
 /target-render
 /build

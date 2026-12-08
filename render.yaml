@@ -21,6 +21,11 @@ services:
       # Long random value (32+ bytes). Generate with: openssl rand -hex 32
       - key: JWT_SECRET
         sync: false
+      # Optional ImgBB API key (https://api.imgbb.com/). When set, chat images
+      # and avatars are hosted off-database. When absent, chat images return
+      # 503 and avatars fall back to small in-database blobs.
+      - key: IMGBB_API_KEY
+        sync: false
       # Managed Better Auth base URL for the Neon production branch.
       - key: NEON_AUTH_BASE_URL
         value: https://ep-lively-haze-baehoxza.neonauth.c-8.eu-central-1.aws.neon.tech/neondb/auth

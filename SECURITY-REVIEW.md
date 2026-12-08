@@ -4,7 +4,7 @@
 **Scope:** `server/` (axum + Postgres/Neon), `client/` (egui desktop), `server/web/index.html` (browser client), installer & dependency tree.
 **Method:** manual review of auth/authz paths and SQL, browser-client sink analysis, OSV/rustsec lookups against `Cargo.lock`, local compile verification.
 
-Verification: `cargo check` passes for `skypeline-server` and `skypeline-client` after the changes below. Nothing has been deployed or committed.
+Verification: `cargo check --workspace` passes for `skypeline-server` and `skypeline-client` after the changes below, and the in-page web script passes `node --check`. Changes are committed on `main`.
 
 ---
 
@@ -133,3 +133,16 @@ The call stage stays a fixed near-black video surface in both themes (correct fo
 3. Add `cargo-audit` + `cargo clippy -D warnings` to CI.
 4. Optional: move the web session to an HttpOnly cookie and drop CSP `'unsafe-inline'`.
 5. Smoke-test the two clients visually in both themes before release; the colour work is compile-verified only.
+
+---
+
+## 6. Off-database image hosting (ImgBB)
+
+Chat images and avatars are now validated and re-encoded server-side, then uploaded to ImgBB through POST /api/images (avatars reuse the same helper). Only URLs and dimensions are written to Postgres:
+
+- **Request path:** client -> relay (POST /api/images, bearer JWT) -> ImgBB. The IMGBB_API_KEY stays server-side; it is never sent to either client.
+- **Validation:** JPEG/PNG/WebP only, animated WebP rejected, decode limits (8192 px side, 160 MB allocation, 40 MP total), re-encode strips EXIF/GPS and HTML/SVG payloads, output capped at ~6 MB and longest side 2048 px.
+- **Message binding:** the endpoint returns an opaque 32-hex id. send_message references that id; the server looks it up in image_uploads (owner + unclaimed only) and attaches the stored URLs. Clients can never inject arbitrary image URLs.
+- **Access:** unclaimed uploads are private to their owner. Claimed images are visible to the channels the message was sent to; GET /api/images/{id} (database fallback) re-checks channel membership.
+- **Fallback:** with no IMGBB_API_KEY, chat uploads return 503 and avatars remain as small in-row JPEG blobs, so the app still runs.
+- **Tradeoff (accepted):** ImgBB URLs are public-but-unguessable, and image bytes leave the relay to a third party. Anyone holding a URL can view the image. This is the price of not storing images in the 8 GB Postgres allowance; do not send sensitive images through hosted mode. Removing or rotating the key disables new uploads but does not delete already-hosted images (delete them from the ImgBB account).
